@@ -194,12 +194,12 @@ opts.Add(
 opts.Add(BoolVariable("minizip", "Enable ZIP archive support using minizip", True))
 opts.Add(BoolVariable("brotli", "Enable Brotli for decompression and WOFF2 fonts support", True))
 opts.Add(BoolVariable("xaudio2", "Enable the XAudio2 audio driver on supported platforms", False))
-opts.Add(BoolVariable("vulkan", "Enable the Vulkan rendering driver", True))
+opts.Add(BoolVariable("vulkan", "Enable the Vulkan rendering driver", False)) # GodotK: Compatibility/OpenGL only by default
 opts.Add(BoolVariable("opengl3", "Enable the OpenGL/GLES3 rendering driver", True))
 opts.Add(BoolVariable("d3d12", "Enable the Direct3D 12 rendering driver on supported platforms", False))
 opts.Add(BoolVariable("metal", "Enable the Metal rendering driver on supported platforms (Apple arm64 only)", False))
 opts.Add(BoolVariable("use_volk", "Use the volk library to load the Vulkan loader dynamically", True))
-opts.Add(BoolVariable("accesskit", "Use AccessKit C SDK", True))
+opts.Add(BoolVariable("accesskit", "Use AccessKit C SDK", False)) # GodotK: off by default (binary size)
 opts.Add(("accesskit_sdk_path", "Path to the AccessKit C SDK", ""))
 opts.Add(BoolVariable("sdl", "Enable the SDL3 input driver", True))
 
@@ -418,6 +418,45 @@ for path in module_search_paths:
     # Note: custom modules can override built-in ones.
     modules_detected.update(modules)
 
+# GodotK low-end fork: modules that are useless on a 4 GB RAM, no-GPU PC are
+# disabled BY DEFAULT in the source (not compiled, not shipped). This is the
+# module-level equivalent of deleting them for GodotK's target, while keeping
+# the code in-tree so anyone can restore a feature with one flag, e.g.
+# `scons module_mono_enabled=yes` (C#) or `module_navigation_3d_enabled=yes`.
+# Physically deleting the folders would break cross-references all over the
+# editor/player code for zero extra benefit over not compiling them.
+# Deliberately NOT in this list (kept on): gdscript, godot_physics_2d, tilemap,
+# gltf (still the main 3D-asset import path), text_server_adv + freetype + svg
+# (editor hard-requires the latter two), mbedtls (crypto/TLS core), ogg/vorbis/
+# mp3/jpg/webp/zip (2D asset/runtime needs), enet/multiplayer, websocket/
+# jsonrpc (GDScript language server; the lean template script disables those
+# two for export templates only), bcdec/cvtt/etc. texture codecs, noise.
+godotk_disabled_modules = [
+    "mono",  # C#/.NET scripting (already default-off upstream; listed for clarity)
+    "text_server_fb",  # fallback text server (already default-off while text_server_adv is on)
+    "webrtc",  # voice/video/data-channel networking
+    "raycast",  # Embree raycasters: lightmap baking + RD occlusion culling only
+    # NOTE: navigation_2d/navigation_3d stay ON: 3D games use NavigationAgent3D;
+    # disabling them breaks NPC pathfinding (users can re-disable per build).
+    "openxr",  # PC VR
+    "mobile_vr",  # MobileVRInterface (cardboard-style VR)
+    "webxr",  # WebXR (inert on desktop anyway)
+    "camera",  # webcam capture (CameraServer)
+    "upnp",  # NAT port-mapping discovery for hosted multiplayer
+    "csg",  # CSG modeling nodes (editor)
+    "gridmap",  # GridMap node
+    # NOTE: godot_physics_3d stays ON (CharacterBody3D needs it; disabling both
+    # 3D engines falls back to a dummy PhysicsServer3D). Jolt stays disabled.
+    "jolt_physics",  # 3D physics engine (Jolt)
+    "vhacd",  # V-HACD convex decomposition at import time
+    "fbx",  # FBX importer (use .glb/.gltf; gltf module stays on)
+    "xatlas_unwrap",  # lightmap UV unwrapping (editor, RD lightmapper only)
+    # NOTE: "astcenc" is deliberately NOT disabled: the prebuilt libANGLE
+    # links against its decompressor symbols (LNK2019 otherwise).
+    "basis_universal",  # BasisU/KTX2 texture encode+decode (keep bcdec for BC/DXT)
+    "ktx",  # KTX2 texture loading (requires basis_universal, disabled above)
+]
+
 # Add module options.
 for name, path in modules_detected.items():
     sys.path.insert(0, path)
@@ -430,6 +469,12 @@ for name, path in modules_detected.items():
         except AttributeError:
             pass
     else:
+        enabled = False
+
+    # GodotK: curated low-end denylist wins over the upstream default, but an
+    # explicit `module_<name>_enabled=yes/no` on the command line still wins
+    # over this (opts.Update below applies ARGUMENTS last).
+    if name in godotk_disabled_modules:
         enabled = False
 
     opts.Add(BoolVariable(f"module_{name}_enabled", f"Enable module '{name}'", enabled))

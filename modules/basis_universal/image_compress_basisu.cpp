@@ -127,7 +127,9 @@ Vector<uint8_t> basis_universal_packer(const Ref<Image> &p_image, Image::UsedCha
 		params.m_status_output = false;
 	}
 
-	basisu::job_pool job_pool(OS::get_singleton()->get_processor_count());
+	// GodotK: cap BasisU encode workers at 2 on low-memory machines (editor
+	// texture import only; each worker holds encode buffers in RAM).
+	basisu::job_pool job_pool(OS::get_singleton()->is_low_memory_system() ? 2 : OS::get_singleton()->get_processor_count());
 	params.m_pJob_pool = &job_pool;
 
 	BasisDecompressFormat decompress_format = BASIS_DECOMPRESS_MAX;

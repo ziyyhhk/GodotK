@@ -404,6 +404,16 @@ Dictionary OS::get_memory_info() const {
 	return meminfo;
 }
 
+uint64_t OS::get_total_system_memory() const {
+	const int64_t physical = get_memory_info().get("physical", -1);
+	return physical > 0 ? uint64_t(physical) : 0;
+}
+
+bool OS::is_low_memory_system() const {
+	const uint64_t total_memory = get_total_system_memory();
+	return total_memory > 0 && total_memory <= (uint64_t(6) << 30);
+}
+
 void OS::yield() {
 }
 

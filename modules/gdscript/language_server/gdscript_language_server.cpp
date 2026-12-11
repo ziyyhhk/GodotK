@@ -41,10 +41,11 @@ GDScriptLanguageServer::GDScriptLanguageServer() {
 	// TODO: Move to editor_settings.cpp
 	_EDITOR_DEF("network/language_server/remote_host", host);
 	_EDITOR_DEF("network/language_server/remote_port", port);
-	_EDITOR_DEF("network/language_server/enable_smart_resolve", true);
+	_EDITOR_DEF("network/language_server/enable_smart_resolve", !OS::get_singleton()->is_low_memory_system());
 	_EDITOR_DEF("network/language_server/show_native_symbols_in_editor", false);
 	_EDITOR_DEF("network/language_server/use_thread", use_thread);
-	_EDITOR_DEF("network/language_server/poll_limit_usec", poll_limit_usec);
+	_EDITOR_DEF("network/language_server/poll_limit_usec", OS::get_singleton()->is_low_memory_system() ? 20000 : poll_limit_usec);
+	_EDITOR_DEF("network/language_server/enabled", Variant(!OS::get_singleton()->is_low_memory_system()), false, true); // GodotK: LSP off by default on low-memory machines (re-enable in Editor Settings).
 
 	set_process_internal(true);
 }
@@ -56,7 +57,7 @@ void GDScriptLanguageServer::_notification(int p_what) {
 		} break;
 
 		case NOTIFICATION_INTERNAL_PROCESS: {
-			if (!started && EditorNode::get_singleton()->is_editor_ready()) {
+			if (!started && (bool)_EDITOR_GET("network/language_server/enabled") && EditorNode::get_singleton()->is_editor_ready()) {
 				start();
 			}
 
@@ -74,7 +75,12 @@ void GDScriptLanguageServer::_notification(int p_what) {
 			int remote_port = (GDScriptLanguageServer::port_override > -1) ? GDScriptLanguageServer::port_override : (int)_EDITOR_GET("network/language_server/remote_port");
 			bool remote_use_thread = (bool)_EDITOR_GET("network/language_server/use_thread");
 			int remote_poll_limit = (int)_EDITOR_GET("network/language_server/poll_limit_usec");
-			if (remote_host != host || remote_port != port || remote_use_thread != use_thread || remote_poll_limit != poll_limit_usec) {
+			bool remote_enabled = (bool)_EDITOR_GET("network/language_server/enabled");
+			if (!remote_enabled) {
+				if (started) {
+					stop();
+				}
+			} else if (remote_host != host || remote_port != port || remote_use_thread != use_thread || remote_poll_limit != poll_limit_usec) {
 				stop();
 				start();
 			}

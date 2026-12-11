@@ -157,7 +157,20 @@ void EditorResourcePreview::_preview_ready(const String &p_path, int p_hash, con
 		item.modified_time = modified_time;
 		item.preview_metadata = p_metadata;
 
+		const bool is_new_entry = !cache.has(p_path);
 		cache[p_path] = item;
+		if (is_new_entry) {
+			cache_insertion_order.push_back(p_path);
+			// GodotK: cap the in-RAM preview cache at 512 entries on low-memory machines.
+			// Evicted previews are regenerated from the on-disk cache when seen again.
+			if (OS::get_singleton()->is_low_memory_system()) {
+				while (cache.size() > 512 && !cache_insertion_order.is_empty()) {
+					const String oldest = cache_insertion_order.front()->get();
+					cache_insertion_order.pop_front();
+					cache.erase(oldest);
+				}
+			}
+		}
 	}
 
 	Callable(id, p_func).call_deferred(p_path, p_texture, p_small_texture, p_ud);
@@ -431,7 +444,10 @@ void EditorResourcePreview::_idle_callback() {
 
 	// Process preview tasks, trying to leave a little bit of responsiveness worst case.
 	uint64_t start = OS::get_singleton()->get_ticks_msec();
-	while (!singleton->queue.is_empty() && OS::get_singleton()->get_ticks_msec() - start < 100) {
+	// GodotK: on GLES3 previews run on the main thread; a 100ms budget can
+	// freeze the editor on weak CPUs. Low-memory machines get 12ms/frame.
+	const uint64_t frame_budget_msec = OS::get_singleton()->is_low_memory_system() ? 12 : 100;
+	while (!singleton->queue.is_empty() && OS::get_singleton()->get_ticks_msec() - start < frame_budget_msec) {
 		singleton->_iterate();
 	}
 }
@@ -477,6 +493,9 @@ void EditorResourcePreview::queue_edited_resource_preview(const Ref<Resource> &p
 		}
 
 		cache.erase(path_id); //erase if exists, since it will be regen
+		if (List<String>::Element *order_elem = cache_insertion_order.find(path_id)) {
+			cache_insertion_order.erase(order_elem);
+		}
 
 		QueueItem item;
 		item.function = p_receiver_func;
@@ -499,6 +518,12 @@ void EditorResourcePreview::queue_resource_preview(const String &p_path, Object 
 
 		if (cache.has(p_path)) {
 			p_receiver->call(p_receiver_func, p_path, cache[p_path].preview, cache[p_path].small_preview, p_userdata);
+			return;
+		}
+
+		// GodotK: bound pending preview work on low-memory machines. Dropped
+		// requests simply keep their placeholder icon until re-requested.
+		if (OS::get_singleton()->is_low_memory_system() && queue.size() > 256) {
 			return;
 		}
 
@@ -557,6 +582,9 @@ void EditorResourcePreview::check_for_invalidation(const String &p_path) {
 
 			if (modified_time != cache[p_path].modified_time) {
 				cache.erase(p_path);
+				if (List<String>::Element *order_elem = cache_insertion_order.find(p_path)) {
+					cache_insertion_order.erase(order_elem);
+				}
 				call_invalidated = true;
 			}
 		}

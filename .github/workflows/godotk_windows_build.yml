@@ -1,0 +1,115 @@
+name: GodotK Windows (lean, manual)
+
+# Manual-only build: this never runs on push/PR. Go to the Actions tab,
+# pick this workflow, click "Run workflow", then download the artifact
+# (bin/ folder with the .exe) from the finished run. Built on GitHub's
+# runners so no low-end PC has to compile Godot locally.
+on:
+  workflow_dispatch:
+
+env:
+  # Lean low-end flags, mirrors build_godotk_lowend_windows.bat.
+  # vulkan=no d3d12=no metal=no => Compatibility/OpenGL3 only (4.5 has no
+  # rendering_device switch; Forward+ stays unreachable without a driver).
+  GODOTK_LEAN_FLAGS: >-
+    production=yes
+    debug_symbols=no
+    lto=none
+    vulkan=no
+    d3d12=no
+    metal=no
+    accesskit=no
+    module_mono_enabled=no
+    module_text_server_fb_enabled=no
+    module_webrtc_enabled=no
+    module_raycast_enabled=no
+    module_openxr_enabled=no
+    module_mobile_vr_enabled=no
+    module_webxr_enabled=no
+    module_camera_enabled=no
+    module_upnp_enabled=no
+    module_csg_enabled=no
+    module_gridmap_enabled=no
+    module_jolt_physics_enabled=no
+    module_vhacd_enabled=no
+    module_fbx_enabled=no
+    module_xatlas_unwrap_enabled=no
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    name: GodotK ${{ matrix.name }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Editor
+            cache-name: godotk45-windows-editor
+            target: editor
+            # scu_build=yes: editor only (godot-build deletes editor/ for
+            # template targets, which crashes the SCU generator).
+            extra-flags: optimize=speed_trace scu_build=yes
+            bin: ./bin/godot.windows.editor.x86_64.exe
+          - name: Template (release)
+            cache-name: godotk45-windows-template
+            target: template_release
+            extra-flags: >-
+              optimize=speed
+              module_websocket_enabled=no
+              module_jsonrpc_enabled=no
+            bin: ./bin/godot.windows.template_release.x86_64.exe
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Restore Godot build cache
+        uses: ./.github/actions/godot-cache-restore
+        with:
+          cache-name: ${{ matrix.cache-name }}
+        continue-on-error: true
+
+      - name: Setup Python and SCons
+        uses: ./.github/actions/godot-deps
+
+      - name: Download pre-built ANGLE
+        shell: sh
+        id: angle-sdk
+        run: |
+          if python ./misc/scripts/install_angle.py; then
+            echo "ANGLE_ENABLED=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::ANGLE SDK installation failed, building without ANGLE support."
+            echo "ANGLE_ENABLED=no" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compilation
+        uses: ./.github/actions/godot-build
+        with:
+          scons-flags: ${{ env.GODOTK_LEAN_FLAGS }} ${{ matrix.extra-flags }} angle=${{ steps.angle-sdk.outputs.ANGLE_ENABLED }}
+          platform: windows
+          target: ${{ matrix.target }}
+
+      - name: Save Godot build cache
+        uses: ./.github/actions/godot-cache-save
+        with:
+          cache-name: ${{ matrix.cache-name }}
+        continue-on-error: true
+
+      - name: Prepare artifact
+        run: |
+          Remove-Item bin/build_deps -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item bin/* -Include *.exp,*.lib,*.pdb -Force
+
+      - name: Upload artifact
+        uses: ./.github/actions/upload-artifact
+        with:
+          name: ${{ matrix.cache-name }}
+
+      - name: Smoke test
+        run: |
+          ${{ matrix.bin }} --version
+          ${{ matrix.bin }} --help

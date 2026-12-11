@@ -931,7 +931,17 @@ void EditorNode::_notification(int p_what) {
 			if (_is_project_data_missing()) {
 				project_data_missing->popup_centered();
 			} else {
-				EditorFileSystem::get_singleton()->scan_changes();
+				// GodotK: focus-in fires on every alt-tab; each call starts a
+				// full recursive directory scan. Coalesce repeats within 2s
+				// on low-memory machines (manual FS refresh is unaffected).
+				static uint64_t last_focus_scan_msec = 0;
+				const uint64_t now_msec = OS::get_singleton()->get_ticks_msec();
+				if (OS::get_singleton()->is_low_memory_system() && now_msec - last_focus_scan_msec < 2000) {
+					// Skip: a scan was already requested moments ago.
+				} else {
+					last_focus_scan_msec = now_msec;
+					EditorFileSystem::get_singleton()->scan_changes();
+				}
 			}
 			_scan_external_changes();
 
@@ -1928,8 +1938,13 @@ void EditorNode::_save_scene_with_preview(String p_file, int p_idx) {
 
 		_find_node_types(editor_data.get_edited_scene_root(), c2d, c3d);
 
-		save_scene_progress->step(TTR("Creating Thumbnail"), 1);
-		// Current view?
+		// GodotK: thumbnail capture (full-viewport grab + Lanczos resize +
+		// PNG write) on every save is skipped on low-memory machines; the
+		// previously saved thumbnail is kept. The scene save below is
+		// unaffected. Inner block intentionally keeps its indentation.
+		if (!OS::get_singleton()->is_low_memory_system()) {
+			save_scene_progress->step(TTR("Creating Thumbnail"), 1);
+			// Current view?
 
 		Ref<Image> img;
 		// If neither 3D or 2D nodes are present, make a 1x1 black texture.
@@ -1989,6 +2004,7 @@ void EditorNode::_save_scene_with_preview(String p_file, int p_idx) {
 			// Does not have it, try to load a cached thumbnail.
 			post_process_preview(img);
 			img->save_png(cache_base + ".png");
+			} // GodotK: closes the img-valid block; next brace closes the low-memory guard.
 		}
 	}
 

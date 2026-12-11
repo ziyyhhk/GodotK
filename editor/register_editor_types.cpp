@@ -288,7 +288,10 @@ void register_editor_types() {
 	GLOBAL_DEF(PropertyInfo(Variant::INT, "editor/naming/script_name_casing", PROPERTY_HINT_ENUM, "Auto,PascalCase,snake_case,kebab-case,camelCase"), ScriptLanguage::SCRIPT_NAME_CASING_AUTO);
 
 	GLOBAL_DEF("editor/import/reimport_missing_imported_files", true);
-	GLOBAL_DEF("editor/import/use_multiple_threads", true);
+	// GodotK: sequential import on low-memory machines keeps peak RAM down
+	// (each parallel import holds source + destination buffers); results are
+	// identical, only wall-clock differs on large imports.
+	GLOBAL_DEF("editor/import/use_multiple_threads", !(OS::get_singleton() && OS::get_singleton()->is_low_memory_system()));
 
 	GLOBAL_DEF(PropertyInfo(Variant::INT, "editor/import/atlas_max_width", PROPERTY_HINT_RANGE, "128,8192,1,or_greater"), 2048);
 

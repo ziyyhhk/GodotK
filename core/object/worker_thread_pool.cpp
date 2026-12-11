@@ -827,7 +827,15 @@ void WorkerThreadPool::init(int p_thread_count, float p_low_priority_task_ratio)
 		p_thread_count = OS::get_singleton()->get_default_thread_pool_size();
 	}
 
-	max_low_priority_threads = CLAMP(p_thread_count * p_low_priority_task_ratio, 1, p_thread_count - 1);
+	// GodotK: an explicit count (e.g. threading/worker_pool/max_threads in a
+	// project) must not bypass the low-memory cap from
+	// OS::get_default_thread_pool_size().
+	if (OS::get_singleton()->is_low_memory_system()) {
+		p_thread_count = MIN(p_thread_count, OS::get_singleton()->get_default_thread_pool_size());
+	}
+
+	// Guard the count == 1 case: CLAMP bounds would be inverted (1, 0).
+	max_low_priority_threads = p_thread_count > 1 ? CLAMP(p_thread_count * p_low_priority_task_ratio, 1, p_thread_count - 1) : 0;
 
 	print_verbose(vformat("WorkerThreadPool: %d threads, %d max low-priority.", p_thread_count, max_low_priority_threads));
 
@@ -928,7 +936,9 @@ WorkerThreadPool *WorkerThreadPool::get_named_pool(const StringName &p_name) {
 		return *pool_ptr;
 	} else {
 		WorkerThreadPool *pool = memnew(WorkerThreadPool(false));
-		pool->init();
+		// GodotK: named pools are extra full thread stacks on top of the main
+		// pool; cap them at 2 threads on low-memory machines.
+		pool->init(OS::get_singleton()->is_low_memory_system() ? 2 : -1);
 		named_pools[p_name] = pool;
 		return pool;
 	}

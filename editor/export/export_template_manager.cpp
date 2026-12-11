@@ -191,7 +191,7 @@ void ExportTemplateManager::_download_template(const String &p_url, bool p_skip_
 	_set_current_progress_status(TTR("Starting the download..."));
 
 	download_templates->set_download_file(EditorPaths::get_singleton()->get_cache_dir().path_join("tmp_templates.tpz"));
-	download_templates->set_use_threads(true);
+	download_templates->set_use_threads((bool)EDITOR_GET("asset_library/use_threads")); // GodotK: respect low-memory default.
 
 	const String proxy_host = EDITOR_GET("network/http_proxy/host");
 	const int proxy_port = EDITOR_GET("network/http_proxy/port");

@@ -6775,6 +6775,12 @@ Error RenderingDevice::initialize(RenderingContextDriver *p_context, DisplayServ
 
 	// Use the processor count as the max amount of transfer workers that can be created.
 	transfer_worker_pool_max_size = OS::get_singleton()->get_processor_count();
+	// GodotK: each transfer worker owns a CPU staging buffer that grows on
+	// demand and never shrinks; on low-memory machines a single worker is
+	// enough and avoids duplicating system RAM (shared with iGPU/software GL).
+	if (OS::get_singleton()->is_low_memory_system()) {
+		transfer_worker_pool_max_size = 1;
+	}
 
 	frames.resize(frame_count);
 

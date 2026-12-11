@@ -1032,6 +1032,8 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	String main_pack;
 	bool quiet_stdout = false;
 	int separate_thread_render = -1; // Tri-state: -1 = not set, 0 = false, 1 = true.
+	bool render_thread_set_from_cli = false;
+	bool rendering_method_set_from_cli = false; // GodotK: snapshot of "--rendering-method was set via CLI", assigned before project-setting resolution below. // GodotK: snapshot of "separate_thread_render was set via CLI", assigned before project-setting resolution below.
 
 	String remotefs;
 	String remotefs_pass;
@@ -2060,7 +2062,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	OS::get_singleton()->set_cmdline(execpath, main_args, user_args);
 
 	Engine::get_singleton()->set_physics_ticks_per_second(GLOBAL_DEF_BASIC(PropertyInfo(Variant::INT, "physics/common/physics_ticks_per_second", PROPERTY_HINT_RANGE, "1,1000,1"), 60));
-	Engine::get_singleton()->set_max_physics_steps_per_frame(GLOBAL_DEF_BASIC(PropertyInfo(Variant::INT, "physics/common/max_physics_steps_per_frame", PROPERTY_HINT_RANGE, "1,100,1"), 8));
+	Engine::get_singleton()->set_max_physics_steps_per_frame(GLOBAL_DEF_BASIC(PropertyInfo(Variant::INT, "physics/common/max_physics_steps_per_frame", PROPERTY_HINT_RANGE, "1,100,1"), OS::get_singleton()->is_low_memory_system() ? 4 : 8));
 	Engine::get_singleton()->set_physics_jitter_fix(GLOBAL_DEF(PropertyInfo(Variant::FLOAT, "physics/common/physics_jitter_fix", PROPERTY_HINT_RANGE, "0,2,0.001,or_greater"), 0.5));
 	Engine::get_singleton()->set_max_fps(GLOBAL_DEF(PropertyInfo(Variant::INT, "application/run/max_fps", PROPERTY_HINT_RANGE, "0,1000,1"), 0));
 	if (max_fps >= 0) {
@@ -2561,13 +2563,40 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	}
 
 	default_renderer = renderer_hints.get_slicec(',', 0);
+	// GodotK low-end optimization: on low-memory PCs (typically integrated
+	// graphics only, no usable Vulkan device) default new/unset projects to
+	// the Compatibility (OpenGL) renderer instead of Forward+. This only
+	// changes the default; the renderer stays selectable in Project Settings.
+	if (OS::get_singleton()->is_low_memory_system() && renderer_hints.contains("gl_compatibility")) {
+		default_renderer = "gl_compatibility";
+	}
 	GLOBAL_DEF_RST_BASIC(PropertyInfo(Variant::STRING, "rendering/renderer/rendering_method", PROPERTY_HINT_ENUM, renderer_hints), default_renderer);
 	GLOBAL_DEF_RST_BASIC("rendering/renderer/rendering_method.mobile", default_renderer_mobile);
 	GLOBAL_DEF_RST_BASIC(PropertyInfo(Variant::STRING, "rendering/renderer/rendering_method.web", PROPERTY_HINT_ENUM, "gl_compatibility"), "gl_compatibility"); // This is a bit of a hack until we have WebGPU support.
 
+	// GodotK: snapshot CLI state before project-setting resolution overwrites it.
+	rendering_method_set_from_cli = !rendering_method.is_empty();
+
 	// Default to ProjectSettings default if nothing set on the command line.
 	if (rendering_method.is_empty()) {
 		rendering_method = GLOBAL_GET("rendering/renderer/rendering_method");
+	}
+
+	// GodotK low-end: on <=4 GiB machines Forward+/Mobile cannot run well
+	// (no usable Vulkan device on integrated graphics). Force Compatibility
+	// unless the user explicitly passed --rendering-method on the CLI.
+	// Runtime-only: project.godot is not rewritten.
+	if (!rendering_method_set_from_cli && OS::get_singleton()->get_total_system_memory() > 0
+			&& OS::get_singleton()->get_total_system_memory() <= (uint64_t(4) << 30)
+			&& renderer_hints.contains("gl_compatibility")
+			&& (rendering_method == "forward_plus" || rendering_method == "mobile")
+			&& rendering_method != "dummy" && rendering_driver != "dummy"
+			&& display_driver != NULL_DISPLAY_DRIVER) {
+		rendering_method = "gl_compatibility";
+		if (rendering_driver == "vulkan" || rendering_driver == "d3d12" || rendering_driver == "metal") {
+			rendering_driver = ""; // Re-derive the OpenGL driver below.
+		}
+		OS::get_singleton()->print("GodotK: low-memory system (<=4 GiB), forcing gl_compatibility renderer.\n");
 	}
 
 	if (rendering_driver.is_empty()) {
@@ -2686,12 +2715,21 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 		OS::get_singleton()->load_shell_environment();
 	}
 
+	render_thread_set_from_cli = separate_thread_render != -1;
 	if (separate_thread_render == -1) {
 		separate_thread_render = (int)GLOBAL_DEF("rendering/driver/threads/thread_model", OS::RENDER_THREAD_SAFE) == OS::RENDER_SEPARATE_THREAD;
 	}
 
 	if (editor || project_manager) {
 		// Editor and project manager cannot run with rendering in a separate thread (they will crash on startup).
+		separate_thread_render = 0;
+	}
+
+	// GodotK: separate-thread rendering permanently parks one WorkerThreadPool
+	// worker as the rendering-server pump. On low-memory machines the pool is
+	// capped at 2-4 threads, so don't waste one on it (unless explicitly
+	// requested on the command line).
+	if (!render_thread_set_from_cli && OS::get_singleton()->is_low_memory_system()) {
 		separate_thread_render = 0;
 	}
 #if !defined(THREADS_ENABLED)
@@ -2756,7 +2794,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 		}
 	}
 
-	GLOBAL_DEF_RST(PropertyInfo(Variant::INT, "audio/driver/output_latency", PROPERTY_HINT_RANGE, "1,100,1"), 15);
+	GLOBAL_DEF_RST(PropertyInfo(Variant::INT, "audio/driver/output_latency", PROPERTY_HINT_RANGE, "1,100,1"), OS::get_singleton()->is_low_memory_system() ? 30 : 15);
 	// Use a safer default output_latency for web to avoid audio cracking on low-end devices, especially mobile.
 	GLOBAL_DEF_RST("audio/driver/output_latency.web", 50);
 

@@ -3166,7 +3166,9 @@ void CanvasItemEditor::_draw_grid() {
 		const Transform2D xform = transform.affine_inverse();
 		int last_cell = 0;
 
-		if (grid_step.x != 0) {
+		// GodotK: skip an axis entirely when cells are sub-pixel on screen
+		// (far zoom-out); the per-column loop otherwise dominates redraws.
+		if (grid_step.x != 0 && grid_step.x * Math::pow(2.0, grid_step_multiplier) * transform.get_scale().x >= 2.0) {
 			for (int i = 0; i < viewport_size.width; i++) {
 				const int cell =
 						Math::fast_ftoi(Math::floor((xform.xform(Vector2(i, 0)).x - real_grid_offset.x) / (grid_step.x * Math::pow(2.0, grid_step_multiplier))));
@@ -3189,7 +3191,7 @@ void CanvasItemEditor::_draw_grid() {
 			}
 		}
 
-		if (grid_step.y != 0) {
+		if (grid_step.y != 0 && grid_step.y * Math::pow(2.0, grid_step_multiplier) * transform.get_scale().y >= 2.0) {
 			for (int i = 0; i < viewport_size.height; i++) {
 				const int cell =
 						Math::fast_ftoi(Math::floor((xform.xform(Vector2(0, i)).y - real_grid_offset.y) / (grid_step.y * Math::pow(2.0, grid_step_multiplier))));

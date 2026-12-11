@@ -2337,8 +2337,13 @@ void EditorNode::_save_scene_with_preview(String p_file, int p_idx) {
 
 		_find_node_types(editor_data.get_edited_scene_root(), c2d, c3d);
 
-		save_scene_progress->step(TTR("Creating Thumbnail"), 1);
-		// Current view?
+		// GodotK: thumbnail capture (full-viewport grab + Lanczos resize +
+		// PNG write) on every save is skipped on low-memory machines; the
+		// previously saved thumbnail is kept. The scene save below is
+		// unaffected. Inner block intentionally keeps its indentation.
+		if (!OS::get_singleton()->is_low_memory_system()) {
+			save_scene_progress->step(TTR("Creating Thumbnail"), 1);
+			// Current view?
 
 		Ref<Image> img;
 		// If neither 3D or 2D nodes are present, make a 1x1 black texture.
@@ -2398,6 +2403,7 @@ void EditorNode::_save_scene_with_preview(String p_file, int p_idx) {
 			// Does not have it, try to load a cached thumbnail.
 			post_process_preview(img);
 			img->save_png(cache_base + ".png");
+			} // GodotK: closes the img-valid block; next brace closes the low-memory guard.
 		}
 	}
 

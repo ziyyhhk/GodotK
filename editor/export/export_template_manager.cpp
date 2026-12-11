@@ -1754,7 +1754,7 @@ ExportTemplateManager::ExportTemplateManager() {
 	const String template_directory = _get_template_folder_path(GODOT_VERSION_FULL_CONFIG);
 	for (int i = 0; i < 5; i++) {
 		TemplateDownloader *downloader = memnew(TemplateDownloader(template_directory));
-		downloader->set_use_threads(true);
+		downloader->set_use_threads((bool)EDITOR_GET("asset_store/use_threads"));
 		add_child(downloader);
 		downloaders.push_back(downloader);
 		downloader->connect("download_completed", callable_mp(this, &ExportTemplateManager::_download_request_completed));

@@ -1416,7 +1416,7 @@ void EditorAssetLibrary::_image_request_completed(int p_status, int p_code, cons
 }
 
 void EditorAssetLibrary::_update_image_queue() {
-	const int max_images = 6;
+	const int max_images = OS::get_singleton()->is_low_memory_system() ? 2 : 6;
 	int current_images = 0;
 
 	List<int> to_delete;

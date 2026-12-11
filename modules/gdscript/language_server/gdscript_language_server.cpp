@@ -50,7 +50,7 @@ void GDScriptLanguageServer::_notification(int p_what) {
 		} break;
 
 		case NOTIFICATION_INTERNAL_PROCESS: {
-			if (!start_attempted && EditorNode::get_singleton()->is_editor_ready()) {
+			if (!start_attempted && (bool)_EDITOR_GET("network/language_server/enabled") && EditorNode::get_singleton()->is_editor_ready()) {
 				start_attempted = true;
 				start();
 			}
@@ -69,7 +69,13 @@ void GDScriptLanguageServer::_notification(int p_what) {
 			int remote_port = (GDScriptLanguageServer::port_override > -1) ? GDScriptLanguageServer::port_override : (int)_EDITOR_GET("network/language_server/remote_port");
 			bool remote_use_thread = (bool)_EDITOR_GET("network/language_server/use_thread");
 			int remote_poll_limit = (int)_EDITOR_GET("network/language_server/poll_limit_usec");
-			if (remote_host != host || remote_port != port || remote_use_thread != use_thread || remote_poll_limit != poll_limit_usec) {
+			bool remote_enabled = (bool)_EDITOR_GET("network/language_server/enabled");
+			if (!remote_enabled) {
+				if (started) {
+					stop();
+				}
+				start_attempted = false;
+			} else if (remote_host != host || remote_port != port || remote_use_thread != use_thread || remote_poll_limit != poll_limit_usec) {
 				stop();
 				start();
 			}

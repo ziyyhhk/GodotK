@@ -377,6 +377,13 @@ void ResourceImporterTexture::save_to_ctex_format(Ref<FileAccess> f, const Ref<I
 			f->store_32(p_image->get_mipmap_count());
 			f->store_32(p_image->get_format());
 
+			// GodotK: the basis_universal module is disabled by default in this
+			// fork, leaving the packer pointer null. Fail this import cleanly
+			// instead of crashing when a project requests Basis Universal.
+			if (!Image::basis_universal_packer) {
+				ERR_PRINT("Basis Universal compression is unavailable in this build (module_basis_universal_enabled=no). Re-import with Lossless, Lossy or VRAM compression instead.");
+				return;
+			}
 			Vector<uint8_t> data = Image::basis_universal_packer(p_image, p_channels, p_basisu_params);
 			const uint64_t data_size = data.size();
 

@@ -1921,10 +1921,10 @@ ProjectSettings::ProjectSettings() {
 	GLOBAL_DEF("navigation/world/map_use_async_iterations", true);
 	GLOBAL_DEF("navigation/world/region_use_async_iterations", true);
 
-	GLOBAL_DEF("navigation/avoidance/thread_model/avoidance_use_multiple_threads", true);
-	GLOBAL_DEF("navigation/avoidance/thread_model/avoidance_use_high_priority_threads", true);
+	GLOBAL_DEF("navigation/avoidance/thread_model/avoidance_use_multiple_threads", !(OS::get_singleton() && OS::get_singleton()->is_low_memory_system()));
+	GLOBAL_DEF("navigation/avoidance/thread_model/avoidance_use_high_priority_threads", !(OS::get_singleton() && OS::get_singleton()->is_low_memory_system()));
 
-	GLOBAL_DEF("navigation/pathfinding/max_threads", 4);
+	GLOBAL_DEF("navigation/pathfinding/max_threads", OS::get_singleton() && OS::get_singleton()->is_low_memory_system() ? 2 : 4);
 
 	GLOBAL_DEF("navigation/baking/use_crash_prevention_checks", true);
 	GLOBAL_DEF("navigation/baking/thread_model/baking_use_multiple_threads", true);

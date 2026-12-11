@@ -32,6 +32,12 @@ Project Settings / Editor Settings always wins, so nothing is "locked in".
 - Editor resource import runs sequentially instead of in parallel
   (`editor/import/use_multiple_threads` default off): identical results,
   lower peak RAM.
+- Runtime defaults: max physics steps/frame 8→4, physics bodies sleep after
+  0.25 s (was 0.5 s), audio output latency 30 ms (was 15 ms; fewer underruns
+  on weak CPUs), silent audio buses disabled after 0.5 s (was 2 s),
+  navigation pathfinding threads 4→2 and avoidance multithreading off,
+  2D SDF oversize 120%→100%, GL Compatibility item buffer 16384→4096,
+  global shader variables buffer 64K→16K.
 
 ### Renderer selection (`main/main.cpp`, `editor/settings/editor_settings.cpp`)
 - New/unset projects default to **`gl_compatibility`** (OpenGL) instead of
@@ -75,6 +81,21 @@ renderer; the settings that actually matter there are the ones above.
   remote inspect refresh 0.2 s → 1.0 s, output panel keeps 2000 lines
   (was 10000), Quick Open shows 50 results (was 100).
 - Text editor undo snapshots per open script: 1024 → 256.
+- No save-all-scenes on Play (was on): running no longer re-saves every open
+  scene or regenerates its preview thumbnail with a Lanczos resize; the
+  thumbnail capture on manual saves is skipped too (previous thumbnail kept).
+  Quit no longer auto-saves every scene either — save manually (Ctrl+S).
+- Inspector auto-refresh every 2 s (was 5×/s), script parse/completion
+  delays roughly doubled, file-path completion off (no full filesystem walk
+  per completion), script minimap off, LSP smart-resolve off.
+- GDScript language server (external-editor LSP) off by default — new
+  `network/language_server/enabled` setting; built-in completion unaffected.
+  Its poll budget drops 100 ms→20 ms per frame when enabled.
+- Resource previews get a 12 ms/frame budget instead of 100 ms (they run on
+  the main thread under OpenGL), so browsing huge folders no longer freezes
+  the editor; Asset Store image downloads capped at 2 concurrent (was 6),
+  and template/asset downloads respect the threads setting.
+- Animation BlendTree graph minimap off.
 
 ### Lean build scripts + CI (opt-in, at the repo root)
 - **Source defaults (`SConstruct`):** `rendering_device` and `accesskit` now

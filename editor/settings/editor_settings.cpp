@@ -415,6 +415,14 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 	_initial_set(m_name, m_default_value); \
 	hints[m_name] = PropertyInfo(m_type, m_name, m_property_hint, m_hint_string, m_usage);
 
+	// GodotK low-end optimization: on machines with 6 GiB RAM or less, use
+	// lighter editor defaults below (slower idle redraw, no hover thumbnails,
+	// smaller profiler history, no save-all-scenes on Play). Only defaults
+	// change; settings still apply immediately and can be raised again by
+	// the user if they have headroom. Declared here, before every setting
+	// that consumes it (including the Asset Store section below).
+	const bool low_memory_editor = OS::get_singleton()->is_low_memory_system();
+
 	/* Languages */
 
 	{
@@ -465,7 +473,7 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 
 	/* Asset Store */
 
-	_initial_set("asset_store/use_threads", true);
+	_initial_set("asset_store/use_threads", !low_memory_editor);
 	_initial_set("asset_store/show_incompatible_assets", false);
 
 	Dictionary default_urls;
@@ -473,12 +481,6 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 	_initial_set("asset_store/available_urls", default_urls, true);
 
 	/* Interface */
-
-	// GodotK low-end optimization: on machines with 6 GiB RAM or less, use
-	// lighter editor defaults below (slower idle redraw, no hover thumbnails,
-	// smaller profiler history). Only defaults change; settings still apply
-	// immediately and can be raised again by the user if they have headroom.
-	const bool low_memory_editor = OS::get_singleton()->is_low_memory_system();
 
 	bool is_android_editor = false;
 #ifdef ANDROID_ENABLED
@@ -560,7 +562,7 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 	_initial_set("interface/editor/behavior/automatically_open_screenshots", true, true);
 	EDITOR_SETTING_USAGE(Variant::BOOL, PROPERTY_HINT_NONE, "interface/editor/display/single_window_mode", false, "", PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_RESTART_IF_CHANGED | PROPERTY_USAGE_EDITOR_BASIC_SETTING)
 	_initial_set("interface/editor/input/mouse_extra_buttons_navigate_history", true);
-	_initial_set("interface/editor/behavior/save_each_scene_on_quit", true, true); // Regression
+	_initial_set("interface/editor/behavior/save_each_scene_on_quit", !low_memory_editor, true); // Regression
 	EDITOR_SETTING_BASIC(Variant::BOOL, PROPERTY_HINT_NONE, "interface/editor/behavior/save_on_focus_loss", false, "")
 	EDITOR_SETTING_USAGE(Variant::INT, PROPERTY_HINT_ENUM, "interface/editor/appearance/accept_dialog_cancel_ok_buttons", 0,
 			vformat("Auto (%s),Cancel First,OK First", DisplayServer::get_singleton()->get_swap_cancel_ok() ? "OK First" : "Cancel First"),
@@ -595,7 +597,7 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 	_initial_set("docks/scene_tree/ask_before_revoking_unique_name", true);
 
 	// Inspector
-	EDITOR_SETTING_BASIC(Variant::INT, PROPERTY_HINT_RANGE, "interface/inspector/max_array_dictionary_items_per_page", 20, "10,100,1")
+	EDITOR_SETTING_BASIC(Variant::INT, PROPERTY_HINT_RANGE, "interface/inspector/max_array_dictionary_items_per_page", low_memory_editor ? 10 : 20, "10,100,1")
 	EDITOR_SETTING(Variant::BOOL, PROPERTY_HINT_NONE, "interface/inspector/show_low_level_opentype_features", false, "")
 	EDITOR_SETTING_BASIC(Variant::FLOAT, PROPERTY_HINT_RANGE, "interface/inspector/float_drag_speed", 5.0, "0.1,100,0.01")
 	EDITOR_SETTING_BASIC(Variant::FLOAT, PROPERTY_HINT_RANGE, "interface/inspector/integer_drag_speed", 0.5, "0.1,10,0.01")
@@ -743,7 +745,7 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 	_initial_set("docks/filesystem/ask_before_moving_files", true);
 
 	// Property editor
-	EDITOR_SETTING(Variant::FLOAT, PROPERTY_HINT_RANGE, "docks/property_editor/auto_refresh_interval", 0.2, "0.01,1,0.001"); // Update 5 times per second by default.
+	EDITOR_SETTING(Variant::FLOAT, PROPERTY_HINT_RANGE, "docks/property_editor/auto_refresh_interval", low_memory_editor ? 2.0 : 0.2, "0.01,5,0.001"); // Update 5 times per second by default (every 2s on low-memory machines).
 	EDITOR_SETTING(Variant::FLOAT, PROPERTY_HINT_RANGE, "docks/property_editor/subresource_hue_tint", 0.75, "0,1,0.01")
 
 	/* Text editor */
@@ -819,7 +821,7 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 	_initial_set("text_editor/appearance/gutters/show_info_gutter", true, true);
 
 	// Appearance: Minimap
-	_initial_set("text_editor/appearance/minimap/show_minimap", true, true);
+	_initial_set("text_editor/appearance/minimap/show_minimap", !low_memory_editor, true);
 	EDITOR_SETTING(Variant::INT, PROPERTY_HINT_RANGE, "text_editor/appearance/minimap/minimap_width", 80, "50,250,1")
 
 	// Appearance: Drag Info Label
@@ -897,13 +899,13 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 	EDITOR_SETTING_BASIC(Variant::STRING, PROPERTY_HINT_PLACEHOLDER_TEXT, "text_editor/external/exec_flags", "{file}", "Call flags with placeholders: {project}, {file}, {col}, {line}.");
 
 	// Completion
-	EDITOR_SETTING(Variant::FLOAT, PROPERTY_HINT_RANGE, "text_editor/completion/idle_parse_delay", 1.5, "0.1,10,0.01")
-	EDITOR_SETTING(Variant::FLOAT, PROPERTY_HINT_RANGE, "text_editor/completion/idle_parse_delay_with_errors_found", 0.5, "0.1,5,0.01")
+	EDITOR_SETTING(Variant::FLOAT, PROPERTY_HINT_RANGE, "text_editor/completion/idle_parse_delay", low_memory_editor ? 3.0 : 1.5, "0.1,10,0.01")
+	EDITOR_SETTING(Variant::FLOAT, PROPERTY_HINT_RANGE, "text_editor/completion/idle_parse_delay_with_errors_found", low_memory_editor ? 2.0 : 0.5, "0.1,5,0.01")
 	_initial_set("text_editor/completion/auto_brace_complete", true, true);
 	_initial_set("text_editor/completion/code_complete_enabled", true, true);
-	EDITOR_SETTING(Variant::FLOAT, PROPERTY_HINT_RANGE, "text_editor/completion/code_complete_delay", 0.3, "0.01,5,0.01,or_greater")
+	EDITOR_SETTING(Variant::FLOAT, PROPERTY_HINT_RANGE, "text_editor/completion/code_complete_delay", low_memory_editor ? 1.0 : 0.3, "0.01,5,0.01,or_greater")
 	_initial_set("text_editor/completion/put_callhint_tooltip_below_current_line", true);
-	_initial_set("text_editor/completion/complete_file_paths", true);
+	_initial_set("text_editor/completion/complete_file_paths", !low_memory_editor);
 	_initial_set("text_editor/completion/add_type_hints", true, true);
 	_initial_set("text_editor/completion/add_string_name_literals", false, true);
 	_initial_set("text_editor/completion/add_node_path_literals", false, true);
@@ -1148,7 +1150,11 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 	EDITOR_SETTING_BASIC(Variant::INT, PROPERTY_HINT_ENUM, "run/window_placement/game_embed_mode", default_game_embed_mode, game_embed_mode_hints);
 
 	// Auto save
-	_initial_set("run/auto_save/save_before_running", true, true);
+	// GodotK: saving every open scene (with preview-thumbnail regen) on each
+	// Play press is a visible hitch on low-end PCs; run the current state
+	// instead. Manual save (Ctrl+S) is unaffected. Tradeoff: fixes made in
+	// the editor since the last manual save are not persisted by running.
+	_initial_set("run/auto_save/save_before_running", !low_memory_editor, true);
 
 	// Bottom panel
 	EDITOR_SETTING_BASIC(Variant::INT, PROPERTY_HINT_ENUM, "run/bottom_panel/action_on_play", EditorNode::ACTION_ON_PLAY_OPEN_OUTPUT, "Do Nothing,Open Output,Open Debugger")
@@ -1188,10 +1194,14 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 	/* GDScript Language Server */
 	_initial_set("network/language_server/remote_host", "127.0.0.1"); // Hints provided in setup_network
 	EDITOR_SETTING_BASIC(Variant::INT, PROPERTY_HINT_RANGE, "network/language_server/remote_port", 6005, "1,65535,1");
-	EDITOR_SETTING_BASIC(Variant::BOOL, PROPERTY_HINT_NONE, "network/language_server/enable_smart_resolve", true, String());
+	EDITOR_SETTING_BASIC(Variant::BOOL, PROPERTY_HINT_NONE, "network/language_server/enable_smart_resolve", !low_memory_editor, String());
+	// GodotK: GDScript language server (external-editor LSP) off by default on
+	// low-memory machines; it polls every editor frame. Built-in completion
+	// is unaffected. Takes effect on editor restart.
+	EDITOR_SETTING_BASIC(Variant::BOOL, PROPERTY_HINT_NONE, "network/language_server/enabled", !low_memory_editor, String());
 	EDITOR_SETTING_BASIC(Variant::BOOL, PROPERTY_HINT_NONE, "network/language_server/show_native_symbols_in_editor", false, String());
 	EDITOR_SETTING_BASIC(Variant::BOOL, PROPERTY_HINT_NONE, "network/language_server/use_thread", false, String());
-	EDITOR_SETTING(Variant::INT, PROPERTY_HINT_NONE, "network/language_server/poll_limit_usec", 100000, "");
+	EDITOR_SETTING(Variant::INT, PROPERTY_HINT_NONE, "network/language_server/poll_limit_usec", low_memory_editor ? 20000 : 100000, "");
 
 	/* Debugger/profiler */
 

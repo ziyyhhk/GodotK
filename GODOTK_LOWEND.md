@@ -106,8 +106,9 @@ renderer; the settings that actually matter there are the ones above.
 ### Lean build scripts + CI (opt-in, at the repo root)
 - **Source defaults (`SConstruct`):** `rendering_device` and `accesskit` now
   default to **off**, and a curated module denylist (the Tier-A list below,
-  plus `astcenc`/`basis_universal`/`ktx`) defaults to **off** — so even a
+  plus `basis_universal`/`ktx`) defaults to **off** — so even a
   plain `scons platform=windows` builds the lean Compatibility-only engine.
+  (`astcenc` stays on: prebuilt libANGLE links against its symbols.)
   Restore any piece with one flag, e.g. `rendering_device=yes vulkan=yes
   module_mono_enabled=yes`. The folders stay in-tree (deleting them would
   break references across the editor for no benefit over not compiling them).

@@ -39,6 +39,7 @@ env:
     module_vhacd_enabled=no
     module_fbx_enabled=no
     module_xatlas_unwrap_enabled=no
+    scu_build=yes
 
 jobs:
   build-windows:
@@ -61,7 +62,7 @@ jobs:
               optimize=speed
               module_websocket_enabled=no
               module_jsonrpc_enabled=no
-            bin: ./bin/godot.windows.template_release.x86_64.console.exe
+            bin: ./bin/godot.windows.template_release.x86_64.exe
 
     steps:
       - name: Checkout

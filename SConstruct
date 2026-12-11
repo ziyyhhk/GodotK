@@ -520,7 +520,8 @@ godotk_disabled_modules = [
     "vhacd",  # V-HACD convex decomposition at import time
     "fbx",  # FBX importer (use .glb/.gltf; gltf module stays on)
     "xatlas_unwrap",  # lightmap UV unwrapping (editor, RD lightmapper only)
-    "astcenc",  # ASTC encoder (editor texture import variants)
+    # NOTE: "astcenc" is deliberately NOT disabled: the prebuilt libANGLE
+    # links against its decompressor symbols (LNK2019 otherwise).
     "basis_universal",  # BasisU/KTX2 texture encode+decode (keep bcdec for BC/DXT)
     "ktx",  # KTX2 texture loading (requires basis_universal, disabled above)
 ]

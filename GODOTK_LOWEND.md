@@ -67,6 +67,9 @@ Project Settings / Editor Settings always wins, so nothing is "locked in".
 | `limits/opengl/max_lights_per_object` | 8 | 4 |
 | import S3TC/BPTC (BC/DXT) | off | **on** (~1/4 texture VRAM) |
 
+Machines with **≤4 GiB** get a further tier (`very_low_memory`):
+directional shadow 512 + Hard filter, positional Hard filter, 3D scale 0.66.
+
 MSAA, TAA, FXAA/SMAA and the shader cache were already off/optimal and are
 left alone. Note TAA/FXAA/FSR/volumetric fog are no-ops in the Compatibility
 renderer; the settings that actually matter there are the ones above.
@@ -96,6 +99,9 @@ renderer; the settings that actually matter there are the ones above.
   the editor; Asset Store image downloads capped at 2 concurrent (was 6),
   and template/asset downloads respect the threads setting.
 - Animation BlendTree graph minimap off.
+- Open scenes are not restored on editor startup, focus-in filesystem scans
+  are coalesced within 2 s, and the in-RAM resource preview cache is capped
+  at 512 entries (FIFO eviction; previews regenerate from disk cache).
 
 ### Lean build scripts + CI (opt-in, at the repo root)
 - **Source defaults (`SConstruct`):** `rendering_device` and `accesskit` now

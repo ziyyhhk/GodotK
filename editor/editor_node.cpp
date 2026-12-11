@@ -1128,7 +1128,17 @@ void EditorNode::_notification(int p_what) {
 			if (_is_project_data_missing()) {
 				project_data_missing->popup_centered();
 			} else {
-				EditorFileSystem::get_singleton()->scan_changes();
+				// GodotK: focus-in fires on every alt-tab; each call starts a
+				// full recursive directory scan. Coalesce repeats within 2s
+				// on low-memory machines (manual FS refresh is unaffected).
+				static uint64_t last_focus_scan_msec = 0;
+				const uint64_t now_msec = OS::get_singleton()->get_ticks_msec();
+				if (OS::get_singleton()->is_low_memory_system() && now_msec - last_focus_scan_msec < 2000) {
+					// Skip: a scan was already requested moments ago.
+				} else {
+					last_focus_scan_msec = now_msec;
+					EditorFileSystem::get_singleton()->scan_changes();
+				}
 			}
 			_scan_external_changes();
 

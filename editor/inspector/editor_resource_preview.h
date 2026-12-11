@@ -101,6 +101,9 @@ class EditorResourcePreview : public Node {
 	};
 
 	HashMap<String, Item> cache;
+	// GodotK: FIFO insertion order backing the low-memory cache cap applied
+	// in _preview_ready(), so the in-RAM preview cache stays bounded.
+	List<String> cache_insertion_order;
 
 	void _preview_ready(const String &p_path, int p_hash, const Ref<Texture2D> &p_texture, const Ref<Texture2D> &p_small_texture, const Callable &p_callback, const Dictionary &p_metadata);
 	void _generate_preview(Ref<ImageTexture> &r_texture, Ref<ImageTexture> &r_small_texture, const QueueItem &p_item, const String &cache_base, Dictionary &p_metadata);

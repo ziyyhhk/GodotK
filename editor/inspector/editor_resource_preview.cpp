@@ -167,7 +167,22 @@ void EditorResourcePreview::_preview_ready(const String &p_path, int p_hash, con
 		item.modified_time = modified_time;
 		item.preview_metadata = p_metadata;
 
+		const bool is_new_entry = !cache.has(p_path);
 		cache[p_path] = item;
+
+		if (is_new_entry) {
+			cache_insertion_order.push_back(p_path);
+			// GodotK: cap the in-RAM preview cache at 512 entries on
+			// low-memory machines. Evicted previews are regenerated from
+			// the on-disk cache when seen again.
+			if (OS::get_singleton()->is_low_memory_system()) {
+				while (cache.size() > 512 && !cache_insertion_order.is_empty()) {
+					const String oldest = cache_insertion_order.front()->get();
+					cache_insertion_order.pop_front();
+					cache.erase(oldest);
+				}
+			}
+		}
 	}
 	p_callback.call_deferred(p_path, p_texture, p_small_texture);
 }
@@ -586,6 +601,9 @@ void EditorResourcePreview::check_for_invalidation(const String &p_path) {
 
 			if (modified_time != cache[p_path].modified_time) {
 				cache.erase(p_path);
+				if (List<String>::Element *order_elem = cache_insertion_order.find(p_path)) {
+					cache_insertion_order.erase(order_elem);
+				}
 				call_invalidated = true;
 			}
 		}

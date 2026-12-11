@@ -2,7 +2,7 @@
 
 GodotK v2 is a fork of [godotengine/godot](https://github.com/godotengine/godot)
 **4.5-stable** (`876b29033`) tuned so the editor and Compatibility (OpenGL)
-games stay usable on machines with **6 GiB RAM or less** and
+games stay usable on machines with **8 GiB RAM or less** and
 integrated/software graphics.
 
 Why 4.5 and not 4.9-dev (v1)? v1 was built on upstream `master` (4.9-dev).
@@ -19,8 +19,8 @@ Every source change is gated on `OS::is_low_memory_system()`
 (`core/os/os.h` / `core/os/os.cpp`, ≤ 6 GiB RAM → true), with a further
 **≤ 4 GiB** tier computed where needed:
 
-- **≤ 6 GiB RAM → lighter defaults below.**
-- **> 6 GiB RAM (or unknown) → exact upstream defaults.**
+- **≤ 8 GiB RAM → lighter defaults below.**
+- **> 8 GiB RAM (or unknown) → exact upstream defaults.**
 
 These are *defaults only* (one exception: the ≤4 GiB Compatibility force,
 below). Any value a project or a user sets explicitly in Project Settings /
@@ -50,14 +50,15 @@ Editor Settings always wins.
 
 ### Renderer selection (`main/main.cpp`, `editor/settings/editor_settings.cpp`)
 - New/unset projects default to **`gl_compatibility`** (OpenGL) instead of
-  Forward+ (Vulkan) at ≤6 GiB. Project Manager's new-project default matches.
-- At **≤4 GiB the Compatibility renderer is hard-forced** unless
+  Forward+ (Vulkan) at ≤8 GiB (low-memory tier). Project Manager's new-project default matches.
+- On low-memory machines the Compatibility renderer is **hard-forced**
+  (this lean build ships no Vulkan/D3D12 drivers) unless
   `--rendering-method` was passed on the CLI (headless/dummy untouched,
   `project.godot` is not rewritten). The lean build ships no Vulkan/D3D12
   drivers, so Forward+ is unimplementable there anyway.
 
 ### Rendering defaults (`servers/rendering_server.cpp`, `scene/main/scene_tree.cpp`, `scene/3d/light_3d.cpp`)
-| Setting | Upstream | ≤6 GiB | ≤4 GiB |
+| Setting | Upstream | ≤8 GiB (low) | ≤4 GiB (very low) |
 |---|---|---|---|
 | directional shadow size | 4096 | 1024 | 512 |
 | directional soft shadow filter | Soft Low | Soft Very Low | Hard |

@@ -411,7 +411,7 @@ uint64_t OS::get_total_system_memory() const {
 
 bool OS::is_low_memory_system() const {
 	const uint64_t total_memory = get_total_system_memory();
-	return total_memory > 0 && total_memory <= (uint64_t(6) << 30);
+	return total_memory > 0 && total_memory <= (uint64_t(8) << 30);
 }
 
 void OS::yield() {

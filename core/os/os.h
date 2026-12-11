@@ -279,7 +279,8 @@ public:
 	virtual Dictionary get_memory_info() const;
 	// Total system RAM in bytes, or 0 when unknown (see `get_memory_info()`).
 	uint64_t get_total_system_memory() const;
-	// True on machines with 6 GiB RAM or less. Used to pick lighter-weight
+	// True on machines with 8 GiB RAM or less (4 GB target PCs plus weak
+	// CPU/old-iGPU 8 GB laptops). Used to pick lighter-weight defaults.
 	// defaults (threads, renderer, editor/rendering settings) on low-end PCs.
 	bool is_low_memory_system() const;
 

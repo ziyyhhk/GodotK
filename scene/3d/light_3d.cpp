@@ -612,7 +612,7 @@ DirectionalLight3D::DirectionalLight3D() :
 	// low-memory machines (2 PSSM splits, shorter shadow distance). Saved
 	// scenes keep their serialized values.
 	const uint64_t total_memory = OS::get_singleton() ? OS::get_singleton()->get_total_system_memory() : 0;
-	if (total_memory > 0 && total_memory <= (uint64_t(6) << 30)) {
+	if (total_memory > 0 && total_memory <= (uint64_t(8) << 30)) {
 		set_shadow_mode(SHADOW_PARALLEL_2_SPLITS);
 		set_param(PARAM_SHADOW_MAX_DISTANCE, total_memory <= (uint64_t(4) << 30) ? 40.0 : 60.0);
 	}

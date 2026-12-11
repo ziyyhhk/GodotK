@@ -376,7 +376,7 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 	_initial_set(m_name, m_default_value);                                                             \
 	hints[m_name] = PropertyInfo(m_type, m_name, m_property_hint, m_hint_string, m_usage);
 
-	// GodotK low-end: lighter editor defaults on <=6 GiB machines (defaults only;
+	// GodotK low-end: lighter editor defaults on <=8 GiB machines (defaults only;
 	// an existing editor_settings.cfg still wins).
 	const bool low_memory_editor = OS::get_singleton()->is_low_memory_system();
 

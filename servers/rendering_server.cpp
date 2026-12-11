@@ -3608,7 +3608,7 @@ void RenderingServer::init() {
 	// Only the defaults change; explicit Project Settings values still win,
 	// and machines with more RAM keep the upstream defaults untouched.
 	const uint64_t total_memory = OS::get_singleton() ? OS::get_singleton()->get_total_system_memory() : 0;
-	const bool low_memory = total_memory > 0 && total_memory <= (uint64_t(6) << 30);
+	const bool low_memory = total_memory > 0 && total_memory <= (uint64_t(8) << 30);
 	const bool very_low_memory = total_memory > 0 && total_memory <= (uint64_t(4) << 30);
 
 	// These are overrides, even if they are false Godot will still

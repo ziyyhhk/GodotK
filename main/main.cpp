@@ -2582,12 +2582,11 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 		rendering_method = GLOBAL_GET("rendering/renderer/rendering_method");
 	}
 
-	// GodotK low-end: on <=4 GiB machines Forward+/Mobile cannot run well
+	// GodotK low-end: on low-memory machines Forward+/Mobile cannot run well
 	// (no usable Vulkan device on integrated graphics). Force Compatibility
 	// unless the user explicitly passed --rendering-method on the CLI.
 	// Runtime-only: project.godot is not rewritten.
-	if (!rendering_method_set_from_cli && OS::get_singleton()->get_total_system_memory() > 0
-			&& OS::get_singleton()->get_total_system_memory() <= (uint64_t(4) << 30)
+	if (!rendering_method_set_from_cli && OS::get_singleton()->is_low_memory_system()
 			&& renderer_hints.contains("gl_compatibility")
 			&& (rendering_method == "forward_plus" || rendering_method == "mobile")
 			&& rendering_method != "dummy" && rendering_driver != "dummy"
@@ -2596,7 +2595,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 		if (rendering_driver == "vulkan" || rendering_driver == "d3d12" || rendering_driver == "metal") {
 			rendering_driver = ""; // Re-derive the OpenGL driver below.
 		}
-		OS::get_singleton()->print("GodotK: low-memory system (<=4 GiB), forcing gl_compatibility renderer.\n");
+		OS::get_singleton()->print("GodotK: low-memory system, forcing gl_compatibility renderer.\n");
 	}
 
 	if (rendering_driver.is_empty()) {

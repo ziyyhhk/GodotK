@@ -77,6 +77,13 @@ renderer; the settings that actually matter there are the ones above.
 - Text editor undo snapshots per open script: 1024 → 256.
 
 ### Lean build scripts + CI (opt-in, at the repo root)
+- **Source defaults (`SConstruct`):** `rendering_device` and `accesskit` now
+  default to **off**, and a curated module denylist (the Tier-A list below,
+  plus `astcenc`/`basis_universal`/`ktx`) defaults to **off** — so even a
+  plain `scons platform=windows` builds the lean Compatibility-only engine.
+  Restore any piece with one flag, e.g. `rendering_device=yes vulkan=yes
+  module_mono_enabled=yes`. The folders stay in-tree (deleting them would
+  break references across the editor for no benefit over not compiling them).
 - `build_godotk_lowend_windows.bat` — editor build with
   `rendering_device=no` (OpenGL3 only, no Vulkan/D3D12/Forward+),
   `debug_symbols=no`, `production=yes`, and these modules off: mono (C#),

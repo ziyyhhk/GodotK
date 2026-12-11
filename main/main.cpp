@@ -1079,6 +1079,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	String main_pack;
 	bool quiet_stdout = false;
 	int separate_thread_render = -1; // Tri-state: -1 = not set, 0 = false, 1 = true.
+	bool render_thread_set_from_cli = false; // GodotK: snapshot of "separate_thread_render was set via CLI", assigned before project-setting resolution below.
 	bool clear_shader_cache = false;
 
 #ifdef DEBUG_ENABLED
@@ -2792,7 +2793,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 		OS::get_singleton()->load_shell_environment();
 	}
 
-	const bool render_thread_set_from_cli = separate_thread_render != -1;
+	render_thread_set_from_cli = separate_thread_render != -1;
 	if (separate_thread_render == -1) {
 		separate_thread_render = (int)GLOBAL_DEF("rendering/driver/threads/thread_model", OS::RENDER_THREAD_SAFE) == OS::RENDER_SEPARATE_THREAD;
 	}

@@ -2657,6 +2657,13 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	}
 
 	default_renderer = renderer_hints.get_slicec(',', 0);
+	// GodotK low-end optimization: on low-memory PCs (typically integrated
+	// graphics only, no usable Vulkan device) default new/unset projects to
+	// the Compatibility (OpenGL) renderer instead of Forward+. This only
+	// changes the default; the renderer stays selectable in Project Settings.
+	if (OS::get_singleton()->is_low_memory_system() && renderer_hints.contains("gl_compatibility")) {
+		default_renderer = "gl_compatibility";
+	}
 	GLOBAL_DEF_RST_BASIC(PropertyInfo(Variant::STRING, "rendering/renderer/rendering_method", PROPERTY_HINT_ENUM, renderer_hints), default_renderer);
 	GLOBAL_DEF_RST_BASIC("rendering/renderer/rendering_method.mobile", default_renderer_mobile);
 	GLOBAL_DEF_RST_BASIC(PropertyInfo(Variant::STRING, "rendering/renderer/rendering_method.web", PROPERTY_HINT_ENUM, "gl_compatibility"), "gl_compatibility"); // This is a bit of a hack until we have WebGPU support.
@@ -2785,12 +2792,21 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 		OS::get_singleton()->load_shell_environment();
 	}
 
+	const bool render_thread_set_from_cli = separate_thread_render != -1;
 	if (separate_thread_render == -1) {
 		separate_thread_render = (int)GLOBAL_DEF("rendering/driver/threads/thread_model", OS::RENDER_THREAD_SAFE) == OS::RENDER_SEPARATE_THREAD;
 	}
 
 	if (editor || project_manager) {
 		// Editor and project manager cannot run with rendering in a separate thread (they will crash on startup).
+		separate_thread_render = 0;
+	}
+
+	// GodotK: separate-thread rendering permanently parks one WorkerThreadPool
+	// worker as the rendering-server pump. On low-memory machines the pool is
+	// capped at 2-4 threads, so don't waste one on it (unless explicitly
+	// requested on the command line).
+	if (!render_thread_set_from_cli && OS::get_singleton()->is_low_memory_system()) {
 		separate_thread_render = 0;
 	}
 #if !defined(THREADS_ENABLED)

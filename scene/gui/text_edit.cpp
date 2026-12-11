@@ -8448,7 +8448,9 @@ void TextEdit::_bind_methods() {
 
 	/* Settings. */
 	GLOBAL_DEF(PropertyInfo(Variant::FLOAT, "gui/timers/text_edit_idle_detect_sec", PROPERTY_HINT_RANGE, "0,10,0.01,or_greater"), 3);
-	GLOBAL_DEF(PropertyInfo(Variant::INT, "gui/common/text_edit_undo_stack_max_size", PROPERTY_HINT_RANGE, "0,10000,1,or_greater"), 1024);
+	// 256 (instead of 1024) undo snapshots per open script on low-memory
+	// machines; each snapshot is a full text copy in the script editor.
+	GLOBAL_DEF(PropertyInfo(Variant::INT, "gui/common/text_edit_undo_stack_max_size", PROPERTY_HINT_RANGE, "0,10000,1,or_greater"), OS::get_singleton() && OS::get_singleton()->is_low_memory_system() ? 256 : 1024);
 
 	/* Dependencies */
 	ADD_CLASS_DEPENDENCY("HScrollBar");

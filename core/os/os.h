@@ -310,6 +310,11 @@ public:
 	virtual uint64_t get_static_memory_usage() const;
 	virtual uint64_t get_static_memory_peak_usage() const;
 	virtual Dictionary get_memory_info() const;
+	// Total system RAM in bytes, or 0 when unknown (see `get_memory_info()`).
+	uint64_t get_total_system_memory() const;
+	// True on machines with 6 GiB RAM or less. Used to pick lighter-weight
+	// defaults (threads, renderer, editor/rendering settings) on low-end PCs.
+	bool is_low_memory_system() const;
 
 	bool is_separate_thread_rendering_enabled() const { return _separate_thread_render; }
 
@@ -362,7 +367,18 @@ public:
 
 	virtual int get_processor_count() const;
 	virtual String get_processor_name() const;
-	virtual int get_default_thread_pool_size() const { return get_processor_count(); }
+	virtual int get_default_thread_pool_size() const {
+		int thread_count = get_processor_count();
+		// Cap the worker pool on low-memory machines: spawning one thread per
+		// logical CPU (plus stack reservations, import/physics/render threads
+		// created elsewhere) causes thread thrashing and needless RAM use on
+		// e.g. 4 GB systems, where 4 workers is plenty for import/loading.
+		if (is_low_memory_system()) {
+			const uint64_t total_memory = get_total_system_memory();
+			thread_count = MIN(thread_count, total_memory <= (uint64_t(4) << 30) ? 2 : 4);
+		}
+		return MAX(thread_count, 1);
+	}
 
 	virtual String get_unique_id() const;
 

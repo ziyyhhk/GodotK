@@ -549,6 +549,12 @@ void EditorResourcePreview::queue_resource_preview(const String &p_path, const C
 			return;
 		}
 
+		// GodotK: bound pending preview work on low-memory machines. Dropped
+		// requests simply keep their placeholder icon until re-requested.
+		if (OS::get_singleton()->is_low_memory_system() && queue.size() > 256) {
+			return;
+		}
+
 		QueueItem item;
 		item.path = p_path;
 		item.callback = p_callback;

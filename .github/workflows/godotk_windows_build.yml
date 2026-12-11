@@ -58,9 +58,10 @@ jobs:
           - name: Editor
             cache-name: godotk45-windows-editor
             target: editor
-            # scu_build=yes: editor only (godot-build deletes editor/ for
-            # template targets, which crashes the SCU generator).
-            extra-flags: optimize=speed_trace scu_build=yes engine_update_check=no
+            # Editor uses the template-proven flags (optimize=speed, no SCU):
+            # with GCC CI, SCU + speed_trace measured ~2x slower in game mode
+            # (50.8s vs 27.3s per 600 frames on the same project/machine).
+            extra-flags: optimize=speed engine_update_check=no
             bin: ./bin/godot.windows.editor.x86_64.exe
           - name: Template (release)
             cache-name: godotk45-windows-template

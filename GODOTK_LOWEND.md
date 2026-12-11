@@ -118,10 +118,12 @@ off by default and are left alone.
   Restore any piece with one flag, e.g. `vulkan=yes module_mono_enabled=yes`.
 - `build_godotk_lowend_windows.bat` — editor build with `vulkan=no d3d12=no
   metal=no accesskit=no`, `debug_symbols=no`, `production=yes`, and these
-  modules off: mono (C#), WebRTC, raycast/Embree, OpenXR/MobileVR/WebXR,
-  camera, UPnP, CSG, GridMap, **Jolt physics** (GodotPhysics3D stays ON),
-  VHACD, FBX importer, xatlas, basis_universal/ktx.
-  **Navigation 2D/3D stay ON** (3D games need `NavigationAgent3D`).
+  modules off: mono (C#), WebRTC, raycast/Embree, navigation 2D,
+  OpenXR/MobileVR/WebXR, camera, UPnP, **Jolt physics** (GodotPhysics3D
+  stays ON), VHACD, xatlas, lightmapper_rd, tinyexr, basis_universal/ktx.
+  **Navigation 3D stays ON** (3D games need `NavigationAgent3D`), as do
+  CSG/GridMap (runtime node classes) and the FBX importer (editor only;
+  the template disables it).
   Re-enable anything with e.g. `build_godotk_lowend_windows.bat module_mono_enabled=yes`.
 - `build_godotk_lowend_template_windows.bat` — matching export template
   (`template_release`); websocket/jsonrpc also off there (kept on in the

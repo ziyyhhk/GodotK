@@ -15,25 +15,31 @@ env:
     production=yes
     debug_symbols=no
     lto=none
+    use_static_cpp=yes
     vulkan=no
     d3d12=no
     metal=no
+    opengl3=yes
     accesskit=no
     module_mono_enabled=no
     module_text_server_fb_enabled=no
     module_webrtc_enabled=no
     module_raycast_enabled=no
+    module_navigation_2d_enabled=no
+    module_navigation_3d_enabled=yes
     module_openxr_enabled=no
     module_mobile_vr_enabled=no
     module_webxr_enabled=no
     module_camera_enabled=no
     module_upnp_enabled=no
-    module_csg_enabled=no
-    module_gridmap_enabled=no
+    module_godot_physics_3d_enabled=yes
     module_jolt_physics_enabled=no
     module_vhacd_enabled=no
-    module_fbx_enabled=no
     module_xatlas_unwrap_enabled=no
+    module_lightmapper_rd_enabled=no
+    module_tinyexr_enabled=no
+    module_basis_universal_enabled=no
+    module_ktx_enabled=no
 
 jobs:
   build-windows:
@@ -49,15 +55,17 @@ jobs:
             target: editor
             # scu_build=yes: editor only (godot-build deletes editor/ for
             # template targets, which crashes the SCU generator).
-            extra-flags: optimize=speed_trace scu_build=yes
+            extra-flags: optimize=speed_trace scu_build=yes engine_update_check=no
             bin: ./bin/godot.windows.editor.x86_64.exe
           - name: Template (release)
             cache-name: godotk45-windows-template
             target: template_release
             extra-flags: >-
               optimize=speed
+              scu_build=no
               module_websocket_enabled=no
               module_jsonrpc_enabled=no
+              module_fbx_enabled=no
             bin: ./bin/godot.windows.template_release.x86_64.exe
 
     steps:
@@ -75,21 +83,24 @@ jobs:
       - name: Setup Python and SCons
         uses: ./.github/actions/godot-deps
 
-      - name: Download pre-built ANGLE
-        shell: sh
-        id: angle-sdk
-        run: |
-          if python ./misc/scripts/install_angle.py; then
-            echo "ANGLE_ENABLED=yes" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::ANGLE SDK installation failed, building without ANGLE support."
-            echo "ANGLE_ENABLED=no" >> "$GITHUB_OUTPUT"
-          fi
+      # Static ANGLE (the 4.5 way; misc/scripts/install_angle.py does not
+      # exist in 4.5, so the old step silently built without ANGLE). Mirrors
+      # upstream windows_builds.yml: fetch godot-angle-static, pass angle_libs.
+      - name: Download pre-built ANGLE static libraries
+        uses: dsaltares/fetch-gh-release-asset@1.1.2
+        with:
+          repo: godotengine/godot-angle-static
+          version: tags/chromium/6601.2
+          file: godot-angle-static-x86_64-msvc-release.zip
+          target: angle/angle.zip
+
+      - name: Extract pre-built ANGLE static libraries
+        run: Expand-Archive -Force angle/angle.zip ${{ github.workspace }}/
 
       - name: Compilation
         uses: ./.github/actions/godot-build
         with:
-          scons-flags: ${{ env.GODOTK_LEAN_FLAGS }} ${{ matrix.extra-flags }} angle=${{ steps.angle-sdk.outputs.ANGLE_ENABLED }}
+          scons-flags: ${{ env.GODOTK_LEAN_FLAGS }} ${{ matrix.extra-flags }} angle_libs=${{ github.workspace }}/
           platform: windows
           target: ${{ matrix.target }}
 

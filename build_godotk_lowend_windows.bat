@@ -6,9 +6,9 @@ rem   - Compatibility (OpenGL3) renderer ONLY: no Vulkan/D3D12 drivers,
 rem     no Metal (Forward+ unreachable without a driver). Much smaller binary,
 rem     compile/link, and it can never try (and fail) to create a Vulkan device.
 rem   - debug_symbols=no + production=yes: no PDBs shipped, static CRT.
-rem   - Tier-A modules off (mono, webrtc, raycast/Embree,
-rem     OpenXR/MobileVR/WebXR, camera, upnp, CSG, GridMap, Jolt physics (GodotPhysics3D+Navigation stay ON),
-rem     VHACD, FBX import, xatlas): see GODOTK_LOWEND.md for what each costs.
+rem   - Tier-A modules off (mono, webrtc, raycast/Embree, navigation 2D,
+rem     lightmapper/tinyexr, OpenXR/MobileVR/WebXR, camera, upnp, Jolt physics
+rem     (GodotPhysics3D + Navigation3D stay ON), VHACD, xatlas, basis/ktx: see GODOTK_LOWEND.md.
 rem   - Kept ON deliberately: ANGLE (old Intel GPUs often need it; set angle=no
 rem     below only if the editor runs fine without it), deprecated APIs (so
 rem     4.4-era projects keep opening), lto=none (fast, predictable builds).
@@ -26,6 +26,6 @@ if errorlevel 1 (
     exit /b 1
 )
 
-scons platform=windows arch=x86_64 target=editor optimize=speed_trace production=yes debug_symbols=no lto=none vulkan=no d3d12=no metal=no accesskit=no module_mono_enabled=no module_text_server_fb_enabled=no module_webrtc_enabled=no module_raycast_enabled=no module_openxr_enabled=no module_mobile_vr_enabled=no module_webxr_enabled=no module_camera_enabled=no module_upnp_enabled=no module_csg_enabled=no module_gridmap_enabled=no module_jolt_physics_enabled=no module_vhacd_enabled=no module_fbx_enabled=no module_xatlas_unwrap_enabled=no %*
+scons platform=windows arch=x86_64 target=editor optimize=speed_trace production=yes debug_symbols=no lto=none vulkan=no d3d12=no metal=no accesskit=no module_mono_enabled=no module_text_server_fb_enabled=no module_webrtc_enabled=no module_raycast_enabled=no module_navigation_2d_enabled=no module_openxr_enabled=no module_mobile_vr_enabled=no module_webxr_enabled=no module_camera_enabled=no module_upnp_enabled=no module_jolt_physics_enabled=no module_vhacd_enabled=no module_xatlas_unwrap_enabled=no module_lightmapper_rd_enabled=no module_tinyexr_enabled=no module_basis_universal_enabled=no module_ktx_enabled=no %*
 
 endlocal

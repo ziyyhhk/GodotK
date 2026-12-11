@@ -436,21 +436,22 @@ godotk_disabled_modules = [
     "text_server_fb",  # fallback text server (already default-off while text_server_adv is on)
     "webrtc",  # voice/video/data-channel networking
     "raycast",  # Embree raycasters: lightmap baking + RD occlusion culling only
-    # NOTE: navigation_2d/navigation_3d stay ON: 3D games use NavigationAgent3D;
-    # disabling them breaks NPC pathfinding (users can re-disable per build).
+    "navigation_2d",  # NavigationAgent2D (3D target games; no 2D nav nodes)
+    # NOTE: navigation_3d stays ON (NavigationAgent3D NPC pathfinding).
     "openxr",  # PC VR
     "mobile_vr",  # MobileVRInterface (cardboard-style VR)
     "webxr",  # WebXR (inert on desktop anyway)
     "camera",  # webcam capture (CameraServer)
     "upnp",  # NAT port-mapping discovery for hosted multiplayer
-    "csg",  # CSG modeling nodes (editor)
-    "gridmap",  # GridMap node
+    # NOTE: csg/gridmap stay ON (runtime CSGShape3D/GridMap classes; negligible cost).
     # NOTE: godot_physics_3d stays ON (CharacterBody3D needs it; disabling both
     # 3D engines falls back to a dummy PhysicsServer3D). Jolt stays disabled.
     "jolt_physics",  # 3D physics engine (Jolt)
     "vhacd",  # V-HACD convex decomposition at import time
-    "fbx",  # FBX importer (use .glb/.gltf; gltf module stays on)
+    # NOTE: fbx stays ON in the editor (import pipeline); the lean template disables it.
     "xatlas_unwrap",  # lightmap UV unwrapping (editor, RD lightmapper only)
+    "lightmapper_rd",  # GPU lightmap baker; requires RenderingDevice (off in GodotK)
+    "tinyexr",  # editor-only EXR loader; only needed by basis_universal encoder (off)
     # NOTE: "astcenc" is deliberately NOT disabled: the prebuilt libANGLE
     # links against its decompressor symbols (LNK2019 otherwise).
     "basis_universal",  # BasisU/KTX2 texture encode+decode (keep bcdec for BC/DXT)

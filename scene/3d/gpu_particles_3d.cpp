@@ -942,7 +942,7 @@ GPUParticles3D::GPUParticles3D() {
 	set_emitting(true);
 	set_one_shot(false);
 	set_seed(Math::rand());
-	set_amount_ratio(1.0);
+	set_amount_ratio(OS::get_singleton() && OS::get_singleton()->is_low_memory_system() ? 0.5 : 1.0);
 	set_amount(8);
 	set_lifetime(1);
 	set_fixed_fps(30);

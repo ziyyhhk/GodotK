@@ -1009,7 +1009,7 @@ GPUParticles2D::GPUParticles2D() {
 	set_seed(Math::rand());
 	set_use_fixed_seed(false);
 	set_amount(8);
-	set_amount_ratio(1.0);
+	set_amount_ratio(OS::get_singleton() && OS::get_singleton()->is_low_memory_system() ? 0.5 : 1.0);
 	set_lifetime(1);
 	set_fixed_fps(0);
 	set_fractional_delta(true);

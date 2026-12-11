@@ -39,7 +39,6 @@ env:
     module_vhacd_enabled=no
     module_fbx_enabled=no
     module_xatlas_unwrap_enabled=no
-    scu_build=yes
 
 jobs:
   build-windows:
@@ -53,7 +52,9 @@ jobs:
           - name: Editor
             cache-name: godotk-windows-editor
             target: editor
-            extra-flags: optimize=speed_trace
+            # scu_build=yes: editor only (godot-build deletes editor/ for
+            # template targets, which crashes the SCU generator).
+            extra-flags: optimize=speed_trace scu_build=yes
             bin: ./bin/godot.windows.editor.x86_64.exe
           - name: Template (release)
             cache-name: godotk-windows-template

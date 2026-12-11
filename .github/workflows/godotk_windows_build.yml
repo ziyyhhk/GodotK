@@ -105,7 +105,7 @@ jobs:
       - name: Compilation
         uses: ./.github/actions/godot-build
         with:
-          scons-flags: ${{ env.GODOTK_LEAN_FLAGS }} ${{ matrix.extra-flags }} angle_libs=${{ github.workspace }}/
+          scons-flags: ${{ env.GODOTK_LEAN_FLAGS }} ${{ matrix.extra-flags }} angle_libs="${{ github.workspace }}/"
           platform: windows
           target: ${{ matrix.target }}
 

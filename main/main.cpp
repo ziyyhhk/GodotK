@@ -350,7 +350,8 @@ void initialize_physics() {
 	physics_server_3d = PhysicsServer3DManager::get_singleton()->new_server(
 			GLOBAL_GET(PhysicsServer3DManager::setting_property_name));
 	if (!physics_server_3d) {
-		WARN_PRINT(vformat("Physics server '%s' is not available in this build; falling back to the default physics server.", String(GLOBAL_GET(PhysicsServer3DManager::setting_property_name)))); // GodotK: name the fallback.
+		const String requested_physics_server = String(GLOBAL_GET(PhysicsServer3DManager::setting_property_name));
+		WARN_PRINT_COND(requested_physics_server != "DEFAULT" && !requested_physics_server.is_empty(), vformat("Physics server '%s' is not available in this build; falling back to the default physics server.", requested_physics_server)); // GodotK: name real fallbacks only.
 		// Physics server not found, Use the default physics
 		physics_server_3d = PhysicsServer3DManager::get_singleton()->new_default_server();
 	}

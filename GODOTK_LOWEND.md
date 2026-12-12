@@ -38,9 +38,7 @@ Editor Settings always wins.
 - RenderingDevice (not compiled into the lean build, harmless if enabled):
   transfer workers capped at 1, staging defaults 256 KB/128 MB → 64 KB/32 MB.
 - BasisU texture-encode workers capped at 2 (editor import).
-- Editor resource import runs sequentially instead of in parallel
-  (`editor/import/use_multiple_threads` default off): identical results,
-  lower peak RAM.
+- Editor resource import stays threaded (the worker pool itself is RAM-capped centrally).
 - Runtime defaults: max physics steps/frame 8→4, physics bodies sleep after
   0.25 s (was 0.5 s), audio output latency 30 ms (was 15 ms; fewer underruns
   on weak CPUs), silent audio buses disabled after 0.5 s (was 2 s),
@@ -81,8 +79,8 @@ they are no-ops in the Compatibility renderer.) MSAA/TAA/FXAA are already
 off by default and are left alone.
 
 ### Editor defaults (`editor/settings/editor_settings.cpp`, `scene/gui/text_edit.cpp`)
-- Focused idle loop sleeps 10 ms (was 6.9); unfocused editor at ~4 FPS
-  (was 10) — the editor stops burning a CPU core while you type/code.
+- Idle/unfocused editor sleep stays at stock rates (6.9 ms / 100 ms):
+  stronger throttling measured as perceived editor lag.
 - Scene-tab hover thumbnails **off**; open scenes are **not** restored on
   startup; quit no longer auto-saves every scene — save manually (Ctrl+S).
 - File dialog opens in **List** mode; thumbnail sizes 64 → 32.
@@ -94,15 +92,14 @@ off by default and are left alone.
 - No save-all-scenes on Play (was on): running no longer re-saves every open
   scene or regenerates its preview thumbnail; thumbnail capture on manual
   saves is skipped too (previous thumbnail kept).
-- Inspector auto-refresh every 2 s (was 5×/s), script parse/completion
-  delays roughly doubled, file-path completion off (no full filesystem walk
-  per completion), script minimap off, LSP smart-resolve off.
+- Script minimap off, file-path completion off (no full filesystem walk
+  per completion), LSP smart-resolve off. Inspector refresh, parse and
+  completion delays stay at stock rates (slower values felt like lag).
 - GDScript language server (external-editor LSP) off by default — new
   `network/language_server/enabled` setting (**Editor Settings ▸ Network ▸
   Language Server**); built-in completion unaffected. Poll budget 100→20 ms
   when enabled.
-- Resource previews get a 12 ms/frame budget instead of 100 ms (they run on
-  the main thread under OpenGL), pending preview queue capped at 256, and
+- Resource previews keep the stock 100 ms/frame budget, pending preview queue capped at 256, and
   the in-RAM preview cache is capped at 512 entries (FIFO eviction; previews
   regenerate from the on-disk cache). Asset Store downloads respect the
   threads setting (off by default on low-memory).

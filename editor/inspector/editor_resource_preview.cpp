@@ -444,9 +444,9 @@ void EditorResourcePreview::_idle_callback() {
 
 	// Process preview tasks, trying to leave a little bit of responsiveness worst case.
 	uint64_t start = OS::get_singleton()->get_ticks_msec();
-	// GodotK: on GLES3 previews run on the main thread; a 100ms budget can
-	// freeze the editor on weak CPUs. Low-memory machines get 12ms/frame.
-	const uint64_t frame_budget_msec = OS::get_singleton()->is_low_memory_system() ? 12 : 100;
+	// GodotK: stock 100ms budget (12ms measured as perceived thumbnail lag;
+	// the queue/cache caps below bound memory without slowing previews).
+	const uint64_t frame_budget_msec = 100;
 	while (!singleton->queue.is_empty() && OS::get_singleton()->get_ticks_msec() - start < frame_budget_msec) {
 		singleton->_iterate();
 	}

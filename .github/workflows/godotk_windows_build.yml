@@ -134,21 +134,49 @@ jobs:
         with:
           name: ${{ matrix.cache-name }}
 
+      - name: Smoke test
+        run: |
+          ${{ matrix.bin }} --version
+          ${{ matrix.bin }} --help
+
+  installer:
+    needs: build-windows
+    runs-on: windows-latest
+    name: GodotK Installer (Inno Setup)
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download editor artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: godotk45msvc-windows-editor
+          path: ed
+
+      - name: Download template artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: godotk45msvc-windows-template
+          path: tpl
+
+      - name: Stage installer inputs
+        run: |
+          New-Item -ItemType Directory -Force bin, tpz_stage | Out-Null
+          Copy-Item ed/godot.windows.editor.x86_64.exe bin/
+          Copy-Item ed/godot.windows.editor.x86_64.console.exe bin/
+          Copy-Item tpl/Godot_v4.5-stable_export_templates.tpz bin/
+          Copy-Item tpl/godot.windows.template_release.x86_64.exe tpz_stage/windows_release_x86_64.exe
+          Copy-Item tpl/godot.windows.template_release.x86_64.console.exe tpz_stage/windows_release_x86_64_console.exe
+
       - name: Build installer (Inno Setup)
-        if: matrix.target == 'editor'
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer/GodotK.iss
 
       - name: Upload installer artifact
-        if: matrix.target == 'editor'
         uses: actions/upload-artifact@v4
         with:
           name: godotk45msvc-windows-installer
           path: installer/output/*.exe
-
-      - name: Smoke test
-        run: |
-          ${{ matrix.bin }} --version
-          ${{ matrix.bin }} --help

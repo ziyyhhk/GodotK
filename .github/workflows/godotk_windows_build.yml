@@ -54,12 +54,12 @@ jobs:
       matrix:
         include:
           - name: Editor
-            cache-name: godotk45avxlto-windows-editor
+            cache-name: godotk45edlto-windows-editor
             target: editor
             # Editor uses the template-proven flags (optimize=speed, no SCU):
             # with GCC CI, SCU + speed_trace measured ~2x slower in game mode
             # (50.8s vs 27.3s per 600 frames on the same project/machine).
-            extra-flags: optimize=speed lto=none engine_update_check=no
+            extra-flags: optimize=speed lto=full engine_update_check=no
             bin: ./bin/godot.windows.editor.x86_64.exe
           - name: Template (release)
             cache-name: godotk45avxlto-windows-template
@@ -151,7 +151,7 @@ jobs:
       - name: Download editor artifact
         uses: actions/download-artifact@v4
         with:
-          name: godotk45avxlto-windows-editor
+          name: godotk45edlto-windows-editor
           path: ed
 
       - name: Download template artifact

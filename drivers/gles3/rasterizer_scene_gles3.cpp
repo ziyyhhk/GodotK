@@ -2971,6 +2971,15 @@ void RasterizerSceneGLES3::_render_list_template(RenderListParameters *p_params,
 	SceneShaderGLES3::ShaderVariant shader_variant = SceneShaderGLES3::MODE_COLOR; // Assigned to silence wrong -Wmaybe-initialized
 	uint64_t prev_spec_constants = 0;
 
+	// GodotK: last default-uniform values sent to the currently bound program.
+	// These are only valid while the program stays bound, so they are reset on every program switch.
+	uint32_t prev_omni_light_count = UINT32_MAX;
+	uint32_t prev_spot_light_count = UINT32_MAX;
+	uint32_t prev_model_flags = UINT32_MAX;
+	int32_t prev_instance_offset = INT32_MIN;
+	bool prev_compressed = false;
+	bool have_prev_compressed = false;
+
 	// Specializations constants used by all instances in the scene.
 	uint64_t base_spec_constants = p_params->spec_constant_base_flags;
 
@@ -3427,6 +3436,14 @@ void RasterizerSceneGLES3::_render_list_template(RenderListParameters *p_params,
 				}
 
 				material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::OPAQUE_PREPASS_THRESHOLD, opaque_prepass_threshold, shader->version, instance_variant, spec_constants);
+
+				// GodotK: a freshly bound program starts with zeroed default uniforms, so force a resend of everything cached below.
+				prev_omni_light_count = UINT32_MAX;
+				prev_spot_light_count = UINT32_MAX;
+				prev_model_flags = UINT32_MAX;
+				prev_instance_offset = INT32_MIN;
+				prev_compressed = false;
+				have_prev_compressed = false;
 			}
 
 			// Pass in lighting uniforms.
@@ -3491,65 +3508,75 @@ void RasterizerSceneGLES3::_render_list_template(RenderListParameters *p_params,
 				}
 
 				// Pass light count and array of light indices for base pass.
-				if ((prev_inst != inst || prev_shader != shader || prev_variant != instance_variant || prev_spec_constants != spec_constants) && pass == 0) {
-					// Rebind the light indices.
-					material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::OMNI_LIGHT_COUNT, inst->omni_light_gl_cache.size(), shader->version, instance_variant, spec_constants);
-					material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::SPOT_LIGHT_COUNT, inst->spot_light_gl_cache.size(), shader->version, instance_variant, spec_constants);
-
-					if (inst->omni_light_gl_cache.size()) {
-						glUniform1uiv(material_storage->shaders.scene_shader.version_get_uniform(SceneShaderGLES3::OMNI_LIGHT_INDICES, shader->version, instance_variant, spec_constants), inst->omni_light_gl_cache.size(), inst->omni_light_gl_cache.ptr());
+				if (pass == 0) {
+					// GodotK: light counts are default uniforms that only change with the instance; skip unchanged uploads.
+					if (prev_omni_light_count != inst->omni_light_gl_cache.size()) {
+						material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::OMNI_LIGHT_COUNT, inst->omni_light_gl_cache.size(), shader->version, instance_variant, spec_constants);
+						prev_omni_light_count = inst->omni_light_gl_cache.size();
 					}
 
-					if (inst->spot_light_gl_cache.size()) {
-						glUniform1uiv(material_storage->shaders.scene_shader.version_get_uniform(SceneShaderGLES3::SPOT_LIGHT_INDICES, shader->version, instance_variant, spec_constants), inst->spot_light_gl_cache.size(), inst->spot_light_gl_cache.ptr());
+					if (prev_spot_light_count != inst->spot_light_gl_cache.size()) {
+						material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::SPOT_LIGHT_COUNT, inst->spot_light_gl_cache.size(), shader->version, instance_variant, spec_constants);
+						prev_spot_light_count = inst->spot_light_gl_cache.size();
 					}
 
-					if (inst->lightmap_instance.is_valid()) {
-						GLES3::LightmapInstance *li = GLES3::LightStorage::get_singleton()->get_lightmap_instance(inst->lightmap_instance);
-						GLES3::Lightmap *lm = GLES3::LightStorage::get_singleton()->get_lightmap(li->lightmap);
-
-						GLuint tex = GLES3::TextureStorage::get_singleton()->texture_get_texid(lm->light_texture);
-						glActiveTexture(GL_TEXTURE0 + config->max_texture_image_units - 4);
-						glBindTexture(GL_TEXTURE_2D_ARRAY, tex);
-
-						material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::LIGHTMAP_SLICE, inst->lightmap_slice_index, shader->version, instance_variant, spec_constants);
-
-						Vector4 uv_scale(inst->lightmap_uv_scale.position.x, inst->lightmap_uv_scale.position.y, inst->lightmap_uv_scale.size.x, inst->lightmap_uv_scale.size.y);
-						material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::LIGHTMAP_UV_SCALE, uv_scale, shader->version, instance_variant, spec_constants);
-
-						if (lightmap_bicubic_upscale) {
-							Vector2 light_texture_size(lm->light_texture_size.x, lm->light_texture_size.y);
-							material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::LIGHTMAP_TEXTURE_SIZE, light_texture_size, shader->version, instance_variant, spec_constants);
+					if (prev_inst != inst || prev_shader != shader || prev_variant != instance_variant || prev_spec_constants != spec_constants) {
+						// Rebind the light indices.
+						if (inst->omni_light_gl_cache.size()) {
+							glUniform1uiv(material_storage->shaders.scene_shader.version_get_uniform(SceneShaderGLES3::OMNI_LIGHT_INDICES, shader->version, instance_variant, spec_constants), inst->omni_light_gl_cache.size(), inst->omni_light_gl_cache.ptr());
 						}
 
-						float exposure_normalization = 1.0;
-						if (p_render_data->camera_attributes.is_valid()) {
-							float enf = RSG::camera_attributes->camera_attributes_get_exposure_normalization_factor(p_render_data->camera_attributes);
-							exposure_normalization = enf / lm->baked_exposure;
-						}
-						material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::LIGHTMAP_EXPOSURE_NORMALIZATION, exposure_normalization, shader->version, instance_variant, spec_constants);
-
-						if (lm->uses_spherical_harmonics) {
-							Basis to_lm = li->transform.basis.inverse() * p_render_data->cam_transform.basis;
-							to_lm = to_lm.inverse().transposed();
-							GLfloat matrix[9] = {
-								(GLfloat)to_lm.rows[0][0],
-								(GLfloat)to_lm.rows[1][0],
-								(GLfloat)to_lm.rows[2][0],
-								(GLfloat)to_lm.rows[0][1],
-								(GLfloat)to_lm.rows[1][1],
-								(GLfloat)to_lm.rows[2][1],
-								(GLfloat)to_lm.rows[0][2],
-								(GLfloat)to_lm.rows[1][2],
-								(GLfloat)to_lm.rows[2][2],
-							};
-							glUniformMatrix3fv(material_storage->shaders.scene_shader.version_get_uniform(SceneShaderGLES3::LIGHTMAP_NORMAL_XFORM, shader->version, instance_variant, spec_constants), 1, GL_FALSE, matrix);
+						if (inst->spot_light_gl_cache.size()) {
+							glUniform1uiv(material_storage->shaders.scene_shader.version_get_uniform(SceneShaderGLES3::SPOT_LIGHT_INDICES, shader->version, instance_variant, spec_constants), inst->spot_light_gl_cache.size(), inst->spot_light_gl_cache.ptr());
 						}
 
-					} else if (inst->lightmap_sh) {
-						glUniform4fv(material_storage->shaders.scene_shader.version_get_uniform(SceneShaderGLES3::LIGHTMAP_CAPTURES, shader->version, instance_variant, spec_constants), 9, reinterpret_cast<const GLfloat *>(inst->lightmap_sh->sh));
+						if (inst->lightmap_instance.is_valid()) {
+							GLES3::LightmapInstance *li = GLES3::LightStorage::get_singleton()->get_lightmap_instance(inst->lightmap_instance);
+							GLES3::Lightmap *lm = GLES3::LightStorage::get_singleton()->get_lightmap(li->lightmap);
+
+							GLuint tex = GLES3::TextureStorage::get_singleton()->texture_get_texid(lm->light_texture);
+							glActiveTexture(GL_TEXTURE0 + config->max_texture_image_units - 4);
+							glBindTexture(GL_TEXTURE_2D_ARRAY, tex);
+
+							material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::LIGHTMAP_SLICE, inst->lightmap_slice_index, shader->version, instance_variant, spec_constants);
+
+							Vector4 uv_scale(inst->lightmap_uv_scale.position.x, inst->lightmap_uv_scale.position.y, inst->lightmap_uv_scale.size.x, inst->lightmap_uv_scale.size.y);
+							material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::LIGHTMAP_UV_SCALE, uv_scale, shader->version, instance_variant, spec_constants);
+
+							if (lightmap_bicubic_upscale) {
+								Vector2 light_texture_size(lm->light_texture_size.x, lm->light_texture_size.y);
+								material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::LIGHTMAP_TEXTURE_SIZE, light_texture_size, shader->version, instance_variant, spec_constants);
+							}
+
+							float exposure_normalization = 1.0;
+							if (p_render_data->camera_attributes.is_valid()) {
+								float enf = RSG::camera_attributes->camera_attributes_get_exposure_normalization_factor(p_render_data->camera_attributes);
+								exposure_normalization = enf / lm->baked_exposure;
+							}
+							material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::LIGHTMAP_EXPOSURE_NORMALIZATION, exposure_normalization, shader->version, instance_variant, spec_constants);
+
+							if (lm->uses_spherical_harmonics) {
+								Basis to_lm = li->transform.basis.inverse() * p_render_data->cam_transform.basis;
+								to_lm = to_lm.inverse().transposed();
+								GLfloat matrix[9] = {
+									(GLfloat)to_lm.rows[0][0],
+									(GLfloat)to_lm.rows[1][0],
+									(GLfloat)to_lm.rows[2][0],
+									(GLfloat)to_lm.rows[0][1],
+									(GLfloat)to_lm.rows[1][1],
+									(GLfloat)to_lm.rows[2][1],
+									(GLfloat)to_lm.rows[0][2],
+									(GLfloat)to_lm.rows[1][2],
+									(GLfloat)to_lm.rows[2][2],
+								};
+								glUniformMatrix3fv(material_storage->shaders.scene_shader.version_get_uniform(SceneShaderGLES3::LIGHTMAP_NORMAL_XFORM, shader->version, instance_variant, spec_constants), 1, GL_FALSE, matrix);
+							}
+
+						} else if (inst->lightmap_sh) {
+							glUniform4fv(material_storage->shaders.scene_shader.version_get_uniform(SceneShaderGLES3::LIGHTMAP_CAPTURES, shader->version, instance_variant, spec_constants), 9, reinterpret_cast<const GLfloat *>(inst->lightmap_sh->sh));
+						}
+						prev_inst = inst;
 					}
-					prev_inst = inst;
 				}
 			}
 
@@ -3608,19 +3635,34 @@ void RasterizerSceneGLES3::_render_list_template(RenderListParameters *p_params,
 			material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::WORLD_TRANSFORM, world_transform, shader->version, instance_variant, spec_constants);
 			{
 				GLES3::Mesh::Surface *s = reinterpret_cast<GLES3::Mesh::Surface *>(surf->surface);
-				if (s->format & RS::ARRAY_FLAG_COMPRESS_ATTRIBUTES) {
+				bool compressed = (s->format & RS::ARRAY_FLAG_COMPRESS_ATTRIBUTES);
+				if (compressed) {
+					// GodotK: compressed surfaces carry per-surface AABB and UV scale, so always resend their values.
 					material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::COMPRESSED_AABB_POSITION, s->aabb.position, shader->version, instance_variant, spec_constants);
 					material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::COMPRESSED_AABB_SIZE, s->aabb.size, shader->version, instance_variant, spec_constants);
 					material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::UV_SCALE, s->uv_scale, shader->version, instance_variant, spec_constants);
-				} else {
+					prev_compressed = true;
+					have_prev_compressed = true;
+				} else if (!have_prev_compressed || prev_compressed) {
+					// GodotK: uncompressed surfaces share the same constants; send them once per program.
 					material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::COMPRESSED_AABB_POSITION, Vector3(0.0, 0.0, 0.0), shader->version, instance_variant, spec_constants);
 					material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::COMPRESSED_AABB_SIZE, Vector3(1.0, 1.0, 1.0), shader->version, instance_variant, spec_constants);
 					material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::UV_SCALE, Vector4(0.0, 0.0, 0.0, 0.0), shader->version, instance_variant, spec_constants);
+					prev_compressed = false;
+					have_prev_compressed = true;
 				}
 			}
 
-			material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::MODEL_FLAGS, inst->flags_cache, shader->version, instance_variant, spec_constants);
-			material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::INSTANCE_OFFSET, uint32_t(inst->shader_uniforms_offset), shader->version, instance_variant, spec_constants);
+			// GodotK: model flags are per-instance defaults; skip the upload when unchanged.
+			if (prev_model_flags != inst->flags_cache) {
+				material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::MODEL_FLAGS, inst->flags_cache, shader->version, instance_variant, spec_constants);
+				prev_model_flags = inst->flags_cache;
+			}
+			// GodotK: instance offset is only meaningful when instancing; skip when unset or unchanged.
+			if (inst->shader_uniforms_offset >= 0 && prev_instance_offset != inst->shader_uniforms_offset) {
+				material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::INSTANCE_OFFSET, uint32_t(inst->shader_uniforms_offset), shader->version, instance_variant, spec_constants);
+				prev_instance_offset = inst->shader_uniforms_offset;
+			}
 
 			if (p_pass_mode == PASS_MODE_MATERIAL) {
 				material_storage->shaders.scene_shader.version_set_uniform(SceneShaderGLES3::UV_OFFSET, p_params->uv_offset, shader->version, instance_variant, spec_constants);

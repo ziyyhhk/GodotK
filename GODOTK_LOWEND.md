@@ -104,6 +104,8 @@ off by default and are left alone.
   regenerate from the on-disk cache). Asset Store downloads respect the
   threads setting (off by default on low-memory).
 - Animation BlendTree graph minimap off; asset-library threads off.
+- Editor 3D viewport applies project shadow/scale settings from open (positional atlas + ≤0.75 scale clamp on low-memory, cheaper preview sun, cached selection bounds, lazy filesystem previews, smaller grid, separate game window by default).
+- Depth prepass defaults **off** on low-memory machines (draw-call-bound iGPU scenes measured 20-30% faster with it off; re-enable per project if needed).
 
 ### Lean build scripts + CI (opt-in, at the repo root)
 - **Source defaults (`SConstruct`):** `vulkan` and `accesskit` default to

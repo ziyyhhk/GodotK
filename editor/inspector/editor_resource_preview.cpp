@@ -517,6 +517,10 @@ void EditorResourcePreview::queue_resource_preview(const String &p_path, Object 
 		MutexLock lock(preview_mutex);
 
 		if (cache.has(p_path)) {
+			if (List<String>::Element *order_elem = cache_insertion_order.find(p_path)) {
+				cache_insertion_order.erase(order_elem);
+				cache_insertion_order.push_back(p_path); // GodotK: LRU touch (hot previews survive the cap).
+			}
 			p_receiver->call(p_receiver_func, p_path, cache[p_path].preview, cache[p_path].small_preview, p_userdata);
 			return;
 		}

@@ -17,9 +17,8 @@ env:
   GODOTK_LEAN_FLAGS: >-
     production=yes
     debug_symbols=no
-    lto=none
     use_mingw=yes
-    ccflags="-march=x86-64-v3 -DGODOTK_AVX2"
+    ccflags="-march=x86-64-v3 -mtune=broadwell -DGODOTK_AVX2"
     use_static_cpp=yes
     vulkan=no
     d3d12=no
@@ -49,23 +48,24 @@ jobs:
   build-windows:
     runs-on: windows-latest
     name: GodotK ${{ matrix.name }}
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: Editor
-            cache-name: godotk45avx-windows-editor
+            cache-name: godotk45avxlto-windows-editor
             target: editor
             # Editor uses the template-proven flags (optimize=speed, no SCU):
             # with GCC CI, SCU + speed_trace measured ~2x slower in game mode
             # (50.8s vs 27.3s per 600 frames on the same project/machine).
-            extra-flags: optimize=speed engine_update_check=no
+            extra-flags: optimize=speed lto=none engine_update_check=no
             bin: ./bin/godot.windows.editor.x86_64.exe
           - name: Template (release)
-            cache-name: godotk45avx-windows-template
+            cache-name: godotk45avxlto-windows-template
             target: template_release
             extra-flags: >-
+              lto=full
               optimize=speed
               scu_build=no
               module_websocket_enabled=no
@@ -151,13 +151,13 @@ jobs:
       - name: Download editor artifact
         uses: actions/download-artifact@v4
         with:
-          name: godotk45avx-windows-editor
+          name: godotk45avxlto-windows-editor
           path: ed
 
       - name: Download template artifact
         uses: actions/download-artifact@v4
         with:
-          name: godotk45avx-windows-template
+          name: godotk45avxlto-windows-template
           path: tpl
 
       - name: Stage installer inputs

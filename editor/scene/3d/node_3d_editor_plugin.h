@@ -577,6 +577,8 @@ public:
 	Transform3D original_local;
 	Transform3D last_xform; // last transform
 	bool last_xform_dirty;
+	int bounds_descendants = -1; // GodotK: cached subtree size for selection-box refresh throttle.
+	uint64_t bounds_last_msec = 0;
 	Node3D *sp = nullptr;
 	RID sbox_instance;
 	RID sbox_instance_offset;

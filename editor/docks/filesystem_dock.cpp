@@ -337,8 +337,11 @@ void FileSystemDock::_create_tree(TreeItem *p_parent, EditorFileSystemDirectory 
 			if (main_scene == file_metadata) {
 				file_item->set_custom_color(0, get_theme_color(SNAME("accent_color"), EditorStringName(Editor)));
 			}
-			Array udata = { tree_update_id, file_item };
-			EditorResourcePreview::get_singleton()->queue_resource_preview(file_metadata, this, "_tree_thumbnail_done", udata);
+			// GodotK: don't burn preview renders on collapsed directories (queued on expand instead).
+			if (subdirectory_item == tree->get_root() || !subdirectory_item->is_collapsed()) {
+				Array udata = { tree_update_id, file_item };
+				EditorResourcePreview::get_singleton()->queue_resource_preview(file_metadata, this, "_tree_thumbnail_done", udata);
+			}
 		}
 	} else {
 		if (lpath.get_base_dir() == current_path.get_base_dir()) {
@@ -518,12 +521,32 @@ void FileSystemDock::_update_display_mode(bool p_force) {
 	}
 }
 
+void FileSystemDock::_tree_item_collapsed(TreeItem *p_item, bool p_collapsed) {
+	if (p_collapsed) {
+		return;
+	}
+	// GodotK: queue thumbnails for the newly expanded directory's files only.
+	for (int i = 0; i < p_item->get_child_count(); i++) {
+		TreeItem *child = p_item->get_child(i);
+		if (child->get_child_count() > 0) {
+			continue; // Subdirectory item, not a file.
+		}
+		const String file_metadata = child->get_metadata(0);
+		if (file_metadata.is_empty()) {
+			continue;
+		}
+		Array udata = { tree_update_id, child };
+		EditorResourcePreview::get_singleton()->queue_resource_preview(file_metadata, this, "_tree_thumbnail_done", udata);
+	}
+}
+
 void FileSystemDock::_notification(int p_what) {
 	switch (p_what) {
 		case NOTIFICATION_READY: {
 			EditorFeatureProfileManager::get_singleton()->connect("current_feature_profile_changed", callable_mp(this, &FileSystemDock::_feature_profile_changed));
 			EditorFileSystem::get_singleton()->connect("filesystem_changed", callable_mp(this, &FileSystemDock::_fs_changed));
 			EditorResourcePreview::get_singleton()->connect("preview_invalidated", callable_mp(this, &FileSystemDock::_preview_invalidated));
+			tree->connect("item_collapsed", callable_mp(this, &FileSystemDock::_tree_item_collapsed)); // GodotK: lazy previews for expanded dirs.
 
 			button_file_list_display_mode->connect(SceneStringName(pressed), callable_mp(this, &FileSystemDock::_toggle_file_display));
 			files->connect("item_activated", callable_mp(this, &FileSystemDock::_file_list_activate_file));

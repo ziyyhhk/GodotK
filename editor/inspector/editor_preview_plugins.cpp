@@ -34,6 +34,7 @@
 #include "core/io/image.h"
 #include "core/io/resource_loader.h"
 #include "core/object/script_language.h"
+#include "core/os/os.h" // GodotK: low-memory preview render size.
 #include "editor/file_system/editor_paths.h"
 #include "editor/settings/editor_settings.h"
 #include "editor/themes/editor_scale.h"
@@ -360,7 +361,7 @@ EditorMaterialPreviewPlugin::EditorMaterialPreviewPlugin() {
 	viewport = RS::get_singleton()->viewport_create();
 	RS::get_singleton()->viewport_set_update_mode(viewport, RS::VIEWPORT_UPDATE_DISABLED);
 	RS::get_singleton()->viewport_set_scenario(viewport, scenario);
-	RS::get_singleton()->viewport_set_size(viewport, 128, 128);
+	RS::get_singleton()->viewport_set_size(viewport, OS::get_singleton()->is_low_memory_system() ? 64 : 128, OS::get_singleton()->is_low_memory_system() ? 64 : 128); // GodotK: 64px previews on low-memory (still 2x final size).
 	RS::get_singleton()->viewport_set_transparent_background(viewport, true);
 	RS::get_singleton()->viewport_set_active(viewport, true);
 	viewport_texture = RS::get_singleton()->viewport_get_texture(viewport);
@@ -775,7 +776,7 @@ EditorMeshPreviewPlugin::EditorMeshPreviewPlugin() {
 	viewport = RS::get_singleton()->viewport_create();
 	RS::get_singleton()->viewport_set_update_mode(viewport, RS::VIEWPORT_UPDATE_DISABLED);
 	RS::get_singleton()->viewport_set_scenario(viewport, scenario);
-	RS::get_singleton()->viewport_set_size(viewport, 128, 128);
+	RS::get_singleton()->viewport_set_size(viewport, OS::get_singleton()->is_low_memory_system() ? 64 : 128, OS::get_singleton()->is_low_memory_system() ? 64 : 128); // GodotK: 64px previews on low-memory (still 2x final size).
 	RS::get_singleton()->viewport_set_transparent_background(viewport, true);
 	RS::get_singleton()->viewport_set_active(viewport, true);
 	viewport_texture = RS::get_singleton()->viewport_get_texture(viewport);
@@ -890,7 +891,7 @@ Ref<Texture2D> EditorFontPreviewPlugin::generate(const Ref<Resource> &p_from, co
 EditorFontPreviewPlugin::EditorFontPreviewPlugin() {
 	viewport = RS::get_singleton()->viewport_create();
 	RS::get_singleton()->viewport_set_update_mode(viewport, RS::VIEWPORT_UPDATE_DISABLED);
-	RS::get_singleton()->viewport_set_size(viewport, 128, 128);
+	RS::get_singleton()->viewport_set_size(viewport, OS::get_singleton()->is_low_memory_system() ? 64 : 128, OS::get_singleton()->is_low_memory_system() ? 64 : 128); // GodotK: 64px previews on low-memory (still 2x final size).
 	RS::get_singleton()->viewport_set_active(viewport, true);
 	viewport_texture = RS::get_singleton()->viewport_get_texture(viewport);
 

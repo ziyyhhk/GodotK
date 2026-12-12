@@ -18,7 +18,7 @@ env:
     production=yes
     debug_symbols=no
     use_mingw=yes
-    ccflags="-march=x86-64-v3 -mtune=broadwell -DGODOTK_AVX2"
+    ccflags="-mtune=broadwell"
     use_static_cpp=yes
     vulkan=no
     d3d12=no

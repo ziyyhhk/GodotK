@@ -11,15 +11,13 @@ env:
   # Lean low-end flags, mirrors build_godotk_lowend_windows.bat.
   # vulkan=no d3d12=no metal=no => Compatibility/OpenGL3 only (4.5 has no
   # rendering_device switch; Forward+ stays unreachable without a driver).
-  # CI compiler: MinGW GCC (use_mingw=yes + gcc ANGLE zip). SCons 4.9.0's
-  # MSVC registry detection misses this runner's Visual Studio install and
-  # silently falls back to MinGW; make it explicit instead. Local .bat
-  # builds still use MSVC.
+  # CI compiler: MSVC via SCons 4.10.1 (first SCons knowing VS2026/14.5 on
+  # windows-latest = windows-2025-vs2026; the in-tree godot-deps default
+  # 4.9.0 silently fell back to MinGW GCC).
   GODOTK_LEAN_FLAGS: >-
     production=yes
     debug_symbols=no
     lto=none
-    use_mingw=yes
     use_static_cpp=yes
     vulkan=no
     d3d12=no
@@ -56,7 +54,7 @@ jobs:
       matrix:
         include:
           - name: Editor
-            cache-name: godotk45-windows-editor
+            cache-name: godotk45msvc-windows-editor
             target: editor
             # Editor uses the template-proven flags (optimize=speed, no SCU):
             # with GCC CI, SCU + speed_trace measured ~2x slower in game mode
@@ -64,7 +62,7 @@ jobs:
             extra-flags: optimize=speed engine_update_check=no
             bin: ./bin/godot.windows.editor.x86_64.exe
           - name: Template (release)
-            cache-name: godotk45-windows-template
+            cache-name: godotk45msvc-windows-template
             target: template_release
             extra-flags: >-
               optimize=speed
@@ -88,6 +86,8 @@ jobs:
 
       - name: Setup Python and SCons
         uses: ./.github/actions/godot-deps
+        with:
+          scons-version: "4.10.1"
 
       # Static ANGLE (the 4.5 way; misc/scripts/install_angle.py does not
       # exist in 4.5, so the old step silently built without ANGLE). Mirrors
@@ -97,7 +97,7 @@ jobs:
         with:
           repo: godotengine/godot-angle-static
           version: tags/chromium/6601.2
-          file: godot-angle-static-x86_64-gcc-release.zip
+          file: godot-angle-static-x86_64-msvc-release.zip
           target: angle/angle.zip
 
       - name: Extract pre-built ANGLE static libraries

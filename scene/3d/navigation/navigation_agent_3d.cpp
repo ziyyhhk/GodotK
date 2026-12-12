@@ -703,8 +703,15 @@ real_t NavigationAgent3D::get_path_max_distance() {
 }
 
 void NavigationAgent3D::set_target_position(Vector3 p_position) {
-	// Intentionally not checking for equality of the parameter, as we want to update the path even if the target position is the same in case the world changed.
-	// Revisit later when the navigation server can update the path without requesting a new path.
+	// GodotK: re-submitting an unchanged target used to force a full synchronous
+	// A* repath on the next query, which AI code that sets its target every tick
+	// paid every tick. _update_navigation() still reloads on map changes, on
+	// empty paths, and when the agent strays from the path, so a cached path is
+	// safe; a deliberate restart to the same target still repaths once the
+	// navigation has finished.
+	if (target_position_submitted && !navigation_finished && p_position == target_position && !navigation_result->get_path().is_empty()) {
+		return;
+	}
 
 	target_position = p_position;
 	target_position_submitted = true;
@@ -816,11 +823,16 @@ void NavigationAgent3D::_update_navigation() {
 	} else if (navigation_result->get_path().is_empty()) {
 		reload_path = true;
 	} else {
-		// Check if too far from the navigation path
-		if (navigation_path_index > 0) {
+		// Check if too far from the navigation path. Index 0 is included too:
+		// it catches the agent being teleported while still at the path start
+		// (companion of the cached-target check in set_target_position()).
+		if (navigation_path_index >= 0) {
 			const Vector<Vector3> &navigation_path = navigation_result->get_path();
 
-			Vector3 segment_a = navigation_path[navigation_path_index - 1];
+			Vector3 segment_a = navigation_path[0];
+			if (navigation_path_index > 0) {
+				segment_a = navigation_path[navigation_path_index - 1];
+			}
 			Vector3 segment_b = navigation_path[navigation_path_index];
 			segment_a.y -= path_height_offset;
 			segment_b.y -= path_height_offset;

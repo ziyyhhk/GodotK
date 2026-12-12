@@ -134,6 +134,20 @@ jobs:
         with:
           name: ${{ matrix.cache-name }}
 
+      - name: Build installer (Inno Setup)
+        if: matrix.target == 'editor'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer/GodotK.iss
+
+      - name: Upload installer artifact
+        if: matrix.target == 'editor'
+        uses: actions/upload-artifact@v4
+        with:
+          name: godotk45msvc-windows-installer
+          path: installer/output/*.exe
+
       - name: Smoke test
         run: |
           ${{ matrix.bin }} --version

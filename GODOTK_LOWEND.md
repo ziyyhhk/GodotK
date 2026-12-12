@@ -191,6 +191,9 @@ is evaluated per-object.
   that only exist in the newer version may be dropped or fail — prefer
   working in the 4.5 copy when possible. Back up projects before opening them in a
   different engine version.
+- The CI release binary targets x86-64-v3 (AVX2/FMA/BMI2, Haswell 2013+);
+  the startup guard shows a clear message on older CPUs instead of
+  crashing. Local `.bat` builds keep the portable SSE4.2 baseline.
 - Forward+/Mobile/Vulkan are available only in non-lean builds of this fork;
   the lean scripts/CI build Compatibility-only. If a project needs Forward+,
   build with `vulkan=yes` or use official Godot.

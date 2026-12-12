@@ -546,7 +546,7 @@ void FileSystemDock::_notification(int p_what) {
 			EditorFeatureProfileManager::get_singleton()->connect("current_feature_profile_changed", callable_mp(this, &FileSystemDock::_feature_profile_changed));
 			EditorFileSystem::get_singleton()->connect("filesystem_changed", callable_mp(this, &FileSystemDock::_fs_changed));
 			EditorResourcePreview::get_singleton()->connect("preview_invalidated", callable_mp(this, &FileSystemDock::_preview_invalidated));
-			// GodotK: lazy-preview connect disabled during crash bisect (handler queued previews for half-built tree items).
+			tree->connect("item_collapsed", callable_mp(this, &FileSystemDock::_tree_item_collapsed)); // GodotK: lazy previews for expanded dirs.
 
 			button_file_list_display_mode->connect(SceneStringName(pressed), callable_mp(this, &FileSystemDock::_toggle_file_display));
 			files->connect("item_activated", callable_mp(this, &FileSystemDock::_file_list_activate_file));

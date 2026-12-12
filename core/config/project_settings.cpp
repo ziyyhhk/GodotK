@@ -126,16 +126,32 @@ const PackedStringArray ProjectSettings::_trim_to_supported_features(const Packe
 	// Remove unsupported features if present.
 	PackedStringArray features = PackedStringArray(p_project_features);
 	PackedStringArray supported_features = _get_supported_features();
+	PackedStringArray newer_version_features;
 	for (int i = p_project_features.size() - 1; i > -1; i--) {
 		if (!supported_features.has(p_project_features[i])) {
+			// GodotK: preserve version tags from a newer editor (e.g. "4.9") so
+			// opening and saving here does not silently downgrade the project.
+			const String feature = p_project_features[i];
+			if (feature.contains_char('.') && feature.substr(0, 3).is_numeric()) {
+				PackedStringArray split = feature.split(".");
+				if (split.size() >= 2 && split[0].to_int() == GODOT_VERSION_MAJOR && split[1].to_int() > GODOT_VERSION_MINOR) {
+					newer_version_features.append(feature);
+				}
+			}
 			features.remove_at(i);
 		}
 	}
-	// Add required features if not present.
-	PackedStringArray required_features = get_required_features();
-	for (int i = 0; i < required_features.size(); i++) {
-		if (!features.has(required_features[i])) {
-			features.append(required_features[i]);
+	// Add required features if not present, unless a newer version tag was preserved.
+	if (newer_version_features.is_empty()) {
+		PackedStringArray required_features = get_required_features();
+		for (int i = 0; i < required_features.size(); i++) {
+			if (!features.has(required_features[i])) {
+				features.append(required_features[i]);
+			}
+		}
+	} else {
+		for (int i = 0; i < newer_version_features.size(); i++) {
+			features.append(newer_version_features[i]);
 		}
 	}
 	features.sort();
@@ -897,7 +913,9 @@ Error ProjectSettings::_load_settings_text(const String &p_path) {
 		if (!assign.is_empty()) {
 			if (section.is_empty() && assign == "config_version") {
 				config_version = value;
-				ERR_FAIL_COND_V_MSG(config_version > CONFIG_VERSION, ERR_FILE_CANT_OPEN, vformat("Can't open project at '%s', its `config_version` (%d) is from a more recent and incompatible version of the engine. Expected config version: %d.", p_path, config_version, CONFIG_VERSION));
+				if (config_version > CONFIG_VERSION) {
+					WARN_PRINT(vformat("Project at '%s' has config_version %d from a newer engine (this build expects %d); continuing, newer settings may be ignored.", p_path, config_version, CONFIG_VERSION)); // GodotK: warn, don't refuse future projects.
+				}
 			} else {
 				if (section.is_empty()) {
 					set(assign, value);

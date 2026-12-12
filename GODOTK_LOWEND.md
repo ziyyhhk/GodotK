@@ -119,10 +119,10 @@ off by default and are left alone.
   Restore any piece with one flag, e.g. `vulkan=yes module_mono_enabled=yes`.
 - `build_godotk_lowend_windows.bat` — editor build with `vulkan=no d3d12=no
   metal=no accesskit=no`, `debug_symbols=no`, `production=yes`, and these
-  modules off: mono (C#), WebRTC, raycast/Embree, navigation 2D,
+  modules off: mono (C#), WebRTC, raycast/Embree,
   OpenXR/MobileVR/WebXR, camera, UPnP, **Jolt physics** (GodotPhysics3D
   stays ON), VHACD, xatlas, lightmapper_rd, tinyexr, basis_universal/ktx.
-  **Navigation 3D stays ON** (3D games need `NavigationAgent3D`), as do
+  **Navigation 2D/3D stay ON** (games need `NavigationAgent3D`/`NavigationAgent2D`), as do
   CSG/GridMap (runtime node classes) and the FBX importer (editor only;
   the template disables it).
   Re-enable anything with e.g. `build_godotk_lowend_windows.bat module_mono_enabled=yes`.
@@ -143,8 +143,8 @@ off by default and are left alone.
    **Run workflow** (branch `master`). It never runs on push, so it costs
    nothing until you ask.
 2. When it finishes (~30–60 min on GitHub's runners), download the
-   `godotk45-windows-editor` artifact (and `godotk45-windows-template` if you
-   export games — install via Editor ▸ Export ▸ Manage Export Templates).
+   `godotk45msvc-windows-editor` artifact (and `godotk45msvc-windows-template` if you
+   export games — install `Godot_v4.5-stable_export_templates.tpz` via Editor ▸ Export ▸ Manage Export Templates ▸ Install from file, or drop `windows_release_x86_64.exe` into `%APPDATA%\Godot\export_templates\4.5.stable\`).
 3. Unzip and run `godot.windows.editor.x86_64.exe`.
 
 To build locally instead: install Python 3, `pip install scons`, and
@@ -190,8 +190,9 @@ is evaluated per-object.
 - This fork tracks upstream **4.5-stable**. Projects created in 4.5 (or 4.4
   with deprecated APIs on) open directly. A project already upgraded to a
   newer feature version (e.g. `config/features=PackedStringArray("4.9")`)
-  should be re-created/opened from its 4.5 copy — 4.5 cannot fully read
-  scenes saved by newer editors. Back up projects before opening them in a
+  opens with a warning and keeps its version tag on save; properties/scripts
+  that only exist in the newer version may be dropped or fail — prefer
+  working in the 4.5 copy when possible. Back up projects before opening them in a
   different engine version.
 - Forward+/Mobile/Vulkan are available only in non-lean builds of this fork;
   the lean scripts/CI build Compatibility-only. If a project needs Forward+,

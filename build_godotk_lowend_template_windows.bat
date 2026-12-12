@@ -20,6 +20,6 @@ if errorlevel 1 (
     exit /b 1
 )
 
-scons platform=windows arch=x86_64 target=template_release optimize=speed production=yes debug_symbols=no lto=none vulkan=no d3d12=no metal=no accesskit=no module_mono_enabled=no module_text_server_fb_enabled=no module_webrtc_enabled=no module_websocket_enabled=no module_jsonrpc_enabled=no module_raycast_enabled=no module_navigation_2d_enabled=no module_openxr_enabled=no module_mobile_vr_enabled=no module_webxr_enabled=no module_camera_enabled=no module_upnp_enabled=no module_jolt_physics_enabled=no module_vhacd_enabled=no module_fbx_enabled=no module_xatlas_unwrap_enabled=no module_lightmapper_rd_enabled=no module_tinyexr_enabled=no module_basis_universal_enabled=no module_ktx_enabled=no %*
+scons platform=windows arch=x86_64 target=template_release optimize=speed production=yes debug_symbols=no lto=none vulkan=no d3d12=no metal=no accesskit=no module_mono_enabled=no module_text_server_fb_enabled=no module_webrtc_enabled=no module_websocket_enabled=no module_jsonrpc_enabled=no module_raycast_enabled=no module_openxr_enabled=no module_mobile_vr_enabled=no module_webxr_enabled=no module_camera_enabled=no module_upnp_enabled=no module_jolt_physics_enabled=no module_vhacd_enabled=no module_fbx_enabled=no module_xatlas_unwrap_enabled=no module_lightmapper_rd_enabled=no module_tinyexr_enabled=no module_basis_universal_enabled=no module_ktx_enabled=no %*
 
 endlocal

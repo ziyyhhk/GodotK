@@ -409,6 +409,7 @@ Ref<Image> CompressedTexture2D::load_image_from_file(Ref<FileAccess> f, int p_si
 			f->get_buffer(wr, size);
 		}
 		Ref<Image> img;
+		ERR_FAIL_NULL_V(Image::basis_universal_unpacker, Ref<Image>()); // GodotK: basis module off in lean build; error instead of null call.
 		img = Image::basis_universal_unpacker(pv);
 		if (img.is_null() || img->is_empty()) {
 			ERR_FAIL_COND_V(img.is_null() || img->is_empty(), Ref<Image>());

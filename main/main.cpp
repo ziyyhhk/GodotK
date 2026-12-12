@@ -313,11 +313,9 @@ static String unescape_cmdline(const String &p_str) {
 }
 
 static String get_full_version_string() {
-	String hash = String(GODOT_VERSION_HASH);
-	if (!hash.is_empty()) {
-		hash = "." + hash.left(9);
-	}
-	return String(GODOT_VERSION_FULL_BUILD) + hash;
+	// GodotK: report the clean upstream version ("4.5.stable") so the CI build
+	// suffix is not mistaken for a different/incompatible engine version.
+	return String(GODOT_VERSION_FULL_CONFIG);
 }
 
 #if defined(TOOLS_ENABLED) && defined(MODULE_GDSCRIPT_ENABLED)
@@ -352,6 +350,7 @@ void initialize_physics() {
 	physics_server_3d = PhysicsServer3DManager::get_singleton()->new_server(
 			GLOBAL_GET(PhysicsServer3DManager::setting_property_name));
 	if (!physics_server_3d) {
+		WARN_PRINT(vformat("Physics server '%s' is not available in this build; falling back to the default physics server.", String(GLOBAL_GET(PhysicsServer3DManager::setting_property_name)))); // GodotK: name the fallback.
 		// Physics server not found, Use the default physics
 		physics_server_3d = PhysicsServer3DManager::get_singleton()->new_default_server();
 	}

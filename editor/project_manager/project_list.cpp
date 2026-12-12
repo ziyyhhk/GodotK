@@ -596,11 +596,7 @@ ProjectList::Item ProjectList::load_project_data(const String &p_path, bool p_fa
 		config_version = (int)cf->get_value("", "config_version", 0);
 	}
 
-	if (config_version > ProjectSettings::CONFIG_VERSION) {
-		// Comes from an incompatible (more recent) Godot version, gray it out.
-		grayed = true;
-	}
-
+	// GodotK: newer config_version projects stay openable (warned at open time).
 	const String description = cf->get_value("application", "config/description", "");
 	const PackedStringArray tags = cf->get_value("application", "config/tags", PackedStringArray());
 	const String main_scene = cf->get_value("application", "run/main_scene", "");

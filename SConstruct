@@ -436,8 +436,7 @@ godotk_disabled_modules = [
     "text_server_fb",  # fallback text server (already default-off while text_server_adv is on)
     "webrtc",  # voice/video/data-channel networking
     "raycast",  # Embree raycasters: lightmap baking + RD occlusion culling only
-    "navigation_2d",  # NavigationAgent2D (3D target games; no 2D nav nodes)
-    # NOTE: navigation_3d stays ON (NavigationAgent3D NPC pathfinding).
+    # NOTE: navigation_2d/navigation_3d stay ON (NavigationAgent2D/3D pathfinding).
     "openxr",  # PC VR
     "mobile_vr",  # MobileVRInterface (cardboard-style VR)
     "webxr",  # WebXR (inert on desktop anyway)

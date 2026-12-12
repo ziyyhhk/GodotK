@@ -8099,7 +8099,8 @@ void Node3DEditor::update_grid() {
 	// Gets a orthogonal or perspective position correctly (for the grid comparison)
 	const Vector3 camera_position = get_editor_viewport(0)->camera->get_position();
 
-	if (!grid_init_draw || grid_camera_last_update_position.distance_squared_to(camera_position) >= (OS::get_singleton()->is_low_memory_system() ? 400.0f : 100.0f) // GodotK: recenter grid less often while orbiting on low-memory.) {
+	// GodotK: recenter the grid less often while orbiting on low-memory machines.
+	if (!grid_init_draw || grid_camera_last_update_position.distance_squared_to(camera_position) >= (OS::get_singleton()->is_low_memory_system() ? 400.0f : 100.0f)) {
 		_finish_grid();
 		_init_grid();
 		grid_init_draw = true;

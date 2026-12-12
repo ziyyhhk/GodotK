@@ -36,7 +36,6 @@
 #include "core/math/math_funcs.h"
 #include "core/math/projection.h"
 #include "core/os/keyboard.h"
-#include "core/os/os.h" // GodotK: low-memory editor viewport defaults.
 #include "editor/animation/animation_player_editor_plugin.h"
 #include "editor/debugger/editor_debugger_node.h"
 #include "editor/docks/scene_tree_dock.h"
@@ -3015,12 +3014,7 @@ void Node3DEditorViewport::_project_settings_changed() {
 	const Viewport::Scaling3DMode scaling_3d_mode = Viewport::Scaling3DMode(int(GLOBAL_GET("rendering/scaling_3d/mode")));
 	viewport->set_scaling_3d_mode(scaling_3d_mode);
 
-	float scaling_3d_scale = GLOBAL_GET("rendering/scaling_3d/scale");
-	// GodotK: editor-only clamp on low-memory machines (game keeps project scale).
-	if (OS::get_singleton()->is_low_memory_system()) {
-		const uint64_t total_memory = OS::get_singleton()->get_total_system_memory();
-		scaling_3d_scale = MIN(scaling_3d_scale, total_memory <= (uint64_t(4) << 30) ? 0.66f : 0.75f);
-	}
+	const float scaling_3d_scale = GLOBAL_GET("rendering/scaling_3d/scale");
 	viewport->set_scaling_3d_scale(scaling_3d_scale);
 
 	const float fsr_sharpness = GLOBAL_GET("rendering/scaling_3d/fsr_sharpness");
@@ -3100,7 +3094,6 @@ void Node3DEditorViewport::_notification(int p_what) {
 
 		case NOTIFICATION_READY: {
 			ProjectSettings::get_singleton()->connect("settings_changed", callable_mp(this, &Node3DEditorViewport::_project_settings_changed));
-			// GodotK: (initial _project_settings_changed() call disabled — crashed at startup pre-READY state; see bisect.)
 		} break;
 
 		case NOTIFICATION_VISIBILITY_CHANGED: {
@@ -3200,18 +3193,7 @@ void Node3DEditorViewport::_notification(int p_what) {
 				if (!t.is_finite()) {
 					continue;
 				}
-				AABB new_aabb;
-				// GodotK: avoid a full-subtree bounds walk every frame for large selections (e.g. scene root).
-				if (se->bounds_descendants < 0) {
-					se->bounds_descendants = (int)sp->find_children("*", "", true, false).size() + 1;
-				}
-				const uint64_t now_msec = OS::get_singleton()->get_ticks_msec();
-				if (se->bounds_descendants >= 128 && se->last_xform == t && !se->last_xform_dirty && now_msec - se->bounds_last_msec < 500) {
-					new_aabb = se->aabb;
-				} else {
-					new_aabb = _calculate_spatial_bounds(sp);
-					se->bounds_last_msec = now_msec;
-				}
+				AABB new_aabb = _calculate_spatial_bounds(sp);
 
 				exist = true;
 				if (se->last_xform == t && se->aabb == new_aabb && !se->last_xform_dirty) {
@@ -8099,8 +8081,7 @@ void Node3DEditor::update_grid() {
 	// Gets a orthogonal or perspective position correctly (for the grid comparison)
 	const Vector3 camera_position = get_editor_viewport(0)->camera->get_position();
 
-	// GodotK: recenter the grid less often while orbiting on low-memory machines.
-	if (!grid_init_draw || grid_camera_last_update_position.distance_squared_to(camera_position) >= (OS::get_singleton()->is_low_memory_system() ? 400.0f : 100.0f)) {
+	if (!grid_init_draw || grid_camera_last_update_position.distance_squared_to(camera_position) >= 100.0f) {
 		_finish_grid();
 		_init_grid();
 		grid_init_draw = true;
@@ -9074,7 +9055,7 @@ void Node3DEditor::_load_default_preview_settings() {
 	environ_tonemap_button->set_pressed_no_signal(true);
 	environ_ao_button->set_pressed_no_signal(false);
 	environ_gi_button->set_pressed_no_signal(false);
-	sun_shadow_max_distance->set_value_no_signal(OS::get_singleton()->is_low_memory_system() ? (OS::get_singleton()->get_total_system_memory() <= (uint64_t(4) << 30) ? 40 : 60) : 100); // GodotK: shorter preview-sun distance on low-memory.
+	sun_shadow_max_distance->set_value_no_signal(100);
 
 	sun_color->set_pick_color(Color(1, 1, 1));
 	sun_energy->set_value_no_signal(1.0);
@@ -9945,7 +9926,7 @@ void fragment() {
 
 		preview_sun = memnew(DirectionalLight3D);
 		preview_sun->set_shadow(true);
-		preview_sun->set_shadow_mode(OS::get_singleton()->is_low_memory_system() ? DirectionalLight3D::SHADOW_PARALLEL_2_SPLITS : DirectionalLight3D::SHADOW_PARALLEL_4_SPLITS); // GodotK: cheaper preview sun on low-memory.
+		preview_sun->set_shadow_mode(DirectionalLight3D::SHADOW_PARALLEL_4_SPLITS);
 		preview_environment = memnew(WorldEnvironment);
 		environment.instantiate();
 		preview_environment->set_environment(environment);

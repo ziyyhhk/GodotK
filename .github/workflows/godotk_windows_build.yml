@@ -19,6 +19,7 @@ env:
     debug_symbols=no
     use_mingw=yes
     ccflags="-mtune=broadwell"
+    linkflags="-fdevirtualize-at-ltrans"
     use_static_cpp=yes
     vulkan=no
     d3d12=no

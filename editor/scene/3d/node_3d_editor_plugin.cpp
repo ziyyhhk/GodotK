@@ -3100,7 +3100,7 @@ void Node3DEditorViewport::_notification(int p_what) {
 
 		case NOTIFICATION_READY: {
 			ProjectSettings::get_singleton()->connect("settings_changed", callable_mp(this, &Node3DEditorViewport::_project_settings_changed));
-			_project_settings_changed(); // GodotK: apply project rendering settings (shadow atlas etc.) at open, not on first change.
+			// GodotK: (initial _project_settings_changed() call disabled — crashed at startup pre-READY state; see bisect.)
 		} break;
 
 		case NOTIFICATION_VISIBILITY_CHANGED: {
